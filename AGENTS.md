@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App structure
+
+- Keep the single-screen game flow in the home route and isolate each mini-game under `src/games/` so progression stays centralized and games remain replaceable.
