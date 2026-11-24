@@ -4,6 +4,7 @@ import { Crosshair, LockKeyhole } from "lucide-react";
 import { BULLET_CONFIG, BULLET_MISS_MODE, GAME_TAUNT } from "@/config";
 import { Button } from "@/components/ui/button";
 import { playSound } from "@/games/audio";
+import { didBulletHit } from "@/games/gameLogic";
 import type { LockIndex } from "@/games/gameLogic";
 
 type BulletMomentProps = {
@@ -16,8 +17,13 @@ export default function BulletMoment({ lockIndex, onHit, onMiss }: BulletMomentP
   const positionRef = useRef(8);
   const directionRef = useRef(1);
   const elapsedRef = useRef(0);
+  const targetRef = useRef(50);
+  const shotLockedRef = useRef(false);
+  const resultTimeoutRef = useRef<number | undefined>(undefined);
+  const winTimeoutRef = useRef<number | undefined>(undefined);
   const [position, setPosition] = useState(8);
   const [target, setTarget] = useState(50);
+  const [shotDifference, setShotDifference] = useState<number | null>(null);
   const [spent, setSpent] = useState(false);
   const [missed, setMissed] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -25,19 +31,20 @@ export default function BulletMoment({ lockIndex, onHit, onMiss }: BulletMomentP
 
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (shotLockedRef.current) return;
       elapsedRef.current += BULLET_CONFIG.tickMs;
       const speed = BULLET_CONFIG.speedByLock[lockIndex] ?? BULLET_CONFIG.speedByLock[0];
-      const currentSpeed = slowMotion ? speed * 0.35 : speed;
-      const next = positionRef.current + directionRef.current * currentSpeed * BULLET_CONFIG.tickMs;
+      const next = positionRef.current + directionRef.current * speed * BULLET_CONFIG.tickMs;
       if (next >= 94 || next <= 6) directionRef.current *= -1;
       positionRef.current = Math.max(6, Math.min(94, next));
       setPosition(positionRef.current);
       const moving = lockIndex >= BULLET_CONFIG.movingTargetFromLock;
       const wobble = moving ? Math.sin(elapsedRef.current / 340) * BULLET_CONFIG.targetWobble : 0;
-      setTarget(50 + wobble);
+      targetRef.current = 50 + wobble;
+      setTarget(targetRef.current);
     }, BULLET_CONFIG.tickMs);
     return () => window.clearInterval(timer);
-  }, [lockIndex, slowMotion]);
+  }, [lockIndex]);
 
   useEffect(() => {
     if (spent) return;
@@ -45,25 +52,34 @@ export default function BulletMoment({ lockIndex, onHit, onMiss }: BulletMomentP
     return () => window.clearInterval(heartbeat);
   }, [spent]);
 
+  useEffect(() => () => {
+    if (resultTimeoutRef.current !== undefined) window.clearTimeout(resultTimeoutRef.current);
+    if (winTimeoutRef.current !== undefined) window.clearTimeout(winTimeoutRef.current);
+  }, []);
+
   const shoot = useCallback(() => {
     if (spent || missed || broken) return;
     setSpent(true);
     setSlowMotion(true);
+    shotLockedRef.current = true;
     playSound("shot");
-    const difference = Math.abs(positionRef.current - target);
+    const shotPosition = positionRef.current;
+    const shotTarget = targetRef.current;
+    const difference = Math.abs(shotPosition - shotTarget);
+    setShotDifference(difference);
     const hitWindow = BULLET_CONFIG.hitWindowByLock[lockIndex] ?? BULLET_CONFIG.hitWindowByLock[0];
-    window.setTimeout(() => {
-      if (difference <= hitWindow) {
+    resultTimeoutRef.current = window.setTimeout(() => {
+      if (didBulletHit(shotPosition, shotTarget, hitWindow)) {
         setBroken(true);
         playSound("win");
-        window.setTimeout(onHit, 850);
+        winTimeoutRef.current = window.setTimeout(onHit, 850);
       } else {
         setMissed(true);
         setSlowMotion(false);
         playSound("lose");
       }
     }, 520);
-  }, [broken, lockIndex, missed, onHit, spent, target]);
+  }, [broken, lockIndex, missed, onHit, spent]);
 
   useEffect(() => {
     const handleSpace = (event: KeyboardEvent) => {
@@ -79,7 +95,11 @@ export default function BulletMoment({ lockIndex, onHit, onMiss }: BulletMomentP
   const newRound = () => {
     positionRef.current = 8;
     directionRef.current = 1;
+    targetRef.current = 50;
+    shotLockedRef.current = false;
     setPosition(8);
+    setTarget(50);
+    setShotDifference(null);
     setSpent(false);
     setMissed(false);
     setSlowMotion(false);
@@ -110,7 +130,10 @@ export default function BulletMoment({ lockIndex, onHit, onMiss }: BulletMomentP
       </div>
       {missed ? (
         <div className="bullet-miss" role="alert">
-          <p>{GAME_TAUNT}</p>
+          <div>
+            <p>{GAME_TAUNT}</p>
+            <small>{shotDifference === null ? "Shot lock ke beech nahi laga." : `Crosshair lock se ${shotDifference.toFixed(1)}% door tha.`}</small>
+          </div>
           <Button onClick={BULLET_MISS_MODE === "retry" ? newRound : onMiss}>
             {BULLET_MISS_MODE === "retry" ? "Retry with one bullet" : "Replay this game"}
           </Button>

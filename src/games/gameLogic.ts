@@ -2,6 +2,9 @@ import { LOCKS, MEMORY_ICONS, MEMORY_STAGES, RIDDLES, RIDDLE_COUNT } from "@/con
 
 export type LockIndex = 0 | 1 | 2 | 3;
 export type Riddle = (typeof RIDDLES)[number];
+export type BossElement = "fire" | "ice" | "wind";
+export type BossPosture = "open" | "shield" | "teleport";
+export type BossStrikeReaction = "burn" | "freeze" | "push" | "blocked" | "escaped";
 export type MemoryCard = {
   id: number;
   icon: string;
@@ -16,6 +19,18 @@ export function getNextLockIndex(brokenLocks: readonly boolean[]): number {
 
 export function canPlayLock(brokenLocks: readonly boolean[], lockIndex: number): boolean {
   return lockIndex === getNextLockIndex(brokenLocks) && lockIndex < LOCKS.length;
+}
+
+export function didBulletHit(position: number, target: number, hitWindow: number): boolean {
+  return Number.isFinite(position) && Number.isFinite(target) && hitWindow >= 0 && Math.abs(position - target) <= hitWindow;
+}
+
+export function resolveBossStrike(posture: BossPosture, element: BossElement): { hit: boolean; reaction: BossStrikeReaction } {
+  if (posture === "teleport") return { hit: false, reaction: "escaped" };
+  if (posture === "shield" && element !== "wind") return { hit: false, reaction: "blocked" };
+  if (element === "fire") return { hit: true, reaction: "burn" };
+  if (element === "ice") return { hit: true, reaction: "freeze" };
+  return { hit: true, reaction: "push" };
 }
 
 export function getRiddleRound(

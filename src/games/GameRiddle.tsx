@@ -1,24 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Flame } from "lucide-react";
 
-import { RIDDLE_CONFIG, RIDDLE_COUNT } from "@/config";
+import { RIDDLE_COUNT } from "@/config";
 import { Button } from "@/components/ui/button";
 import { getRiddleRound, type Riddle } from "@/games/gameLogic";
 import { playSound } from "@/games/audio";
 import type { GameProps } from "@/games/types";
 
-export default function GameRiddle({ onWin, onLose }: GameProps) {
+export default function GameRiddle({ onWin }: GameProps) {
   const [questions, setQuestions] = useState<Riddle[]>([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState(false);
-  const timeoutRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     setQuestions(getRiddleRound());
-    return () => {
-      if (timeoutRef.current !== undefined) window.clearTimeout(timeoutRef.current);
-    };
   }, []);
 
   const question = questions[questionIndex];
@@ -28,10 +24,12 @@ export default function GameRiddle({ onWin, onLose }: GameProps) {
     const correct = choiceIndex === question.answer;
     setIsCorrect(correct);
     if (correct) playSound("win");
-    else {
-      playSound("lose");
-      timeoutRef.current = window.setTimeout(onLose, RIDDLE_CONFIG.wrongAnswerPauseMs);
-    }
+    else playSound("lose");
+  };
+
+  const retryQuestion = () => {
+    setSelected(null);
+    setIsCorrect(false);
   };
 
   const continueRound = () => {
@@ -60,26 +58,35 @@ export default function GameRiddle({ onWin, onLose }: GameProps) {
       <div className="riddle-options">
         {question.choices.map((choice, index) => {
           const isSelected = selected === index;
-          const status = selected === null ? "" : isSelected ? (isCorrect ? " riddle-option-correct" : " riddle-option-wrong") : "";
+          const status = selected === null ? "" : index === question.answer ? " riddle-option-correct" : isSelected ? " riddle-option-wrong" : "";
           return (
             <Button
               key={`${question.question}-${choice}`}
               variant="outline"
               className={`riddle-option${status}`}
               disabled={selected !== null}
+              aria-pressed={isSelected}
               onClick={() => answer(index)}
             >
               <span className="riddle-letter">{String.fromCharCode(65 + index)}</span>
               <span>{choice}</span>
-              {isSelected && isCorrect ? <Check aria-hidden="true" /> : null}
+              {index === question.answer && selected !== null ? <Check aria-hidden="true" /> : null}
             </Button>
           );
         })}
       </div>
-      {selected !== null && isCorrect ? (
-        <div className="riddle-feedback" role="status">
-          <span>Bilkul sahi — agla sawal?</span>
-          <Button onClick={continueRound}>{questionIndex === RIDDLE_COUNT - 1 ? "Unlock the seal" : "Agla sawal"}</Button>
+      {selected !== null ? (
+        <div className={`riddle-explanation${isCorrect ? " riddle-explanation-right" : " riddle-explanation-wrong"}`} role="status">
+          <div>
+            <strong>{isCorrect ? "Bilkul sahi!" : "Yeh jawab nahi — sahi jawab:"}</strong>
+            {!isCorrect ? <span className="riddle-answer">{question.choices[question.answer]}</span> : null}
+            <p>{question.explanation}</p>
+          </div>
+          {isCorrect ? (
+            <Button onClick={continueRound}>{questionIndex === RIDDLE_COUNT - 1 ? "Unlock the seal" : "Agla sawal"}</Button>
+          ) : (
+            <Button variant="outline" onClick={retryQuestion}>Dobara try karo</Button>
+          )}
         </div>
       ) : null}
     </section>

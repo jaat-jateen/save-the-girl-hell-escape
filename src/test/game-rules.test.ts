@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { LOCKS, MEMORY_STAGES, RIDDLE_COUNT, RIDDLES } from "@/config";
-import { canPlayLock, createMemoryDeck, getNextLockIndex, getRiddleRound } from "@/games/gameLogic";
+import { BOSS_CONFIG, BULLET_CONFIG, LOCKS, MEMORY_STAGES, RIDDLE_COUNT, RIDDLES } from "@/config";
+import { canPlayLock, createMemoryDeck, didBulletHit, getNextLockIndex, getRiddleRound, resolveBossStrike } from "@/games/gameLogic";
 
 describe("Save the Girl rules", () => {
   it("keeps lock challenges in strict order", () => {
@@ -20,6 +20,33 @@ describe("Save the Girl rules", () => {
     expect(RIDDLES.length).toBeGreaterThanOrEqual(20);
     expect(round).toHaveLength(RIDDLE_COUNT);
     expect(new Set(round.map((riddle) => riddle.question)).size).toBe(3);
+  });
+
+  it("includes a readable explanation for every riddle answer", () => {
+    expect(RIDDLES).toHaveLength(24);
+    expect(RIDDLES.every((riddle) => riddle.explanation.trim().length > 0)).toBe(true);
+  });
+
+  it("only accepts shots inside the small configured center window", () => {
+    const tightestWindow = BULLET_CONFIG.hitWindowByLock[3];
+    expect(tightestWindow).toBe(1.3);
+    expect(didBulletHit(50, 51, tightestWindow)).toBe(true);
+    expect(didBulletHit(50, 53, tightestWindow)).toBe(false);
+  });
+
+  it("keeps the final boss at 30 stones, 100 health, and 20 damage per hit", () => {
+    expect(BOSS_CONFIG.totalStones).toBe(30);
+    expect(BOSS_CONFIG.stonesPerElement).toBe(10);
+    expect(BOSS_CONFIG.maxHealth).toBe(100);
+    expect(BOSS_CONFIG.damagePerHit).toBe(20);
+    expect(BOSS_CONFIG.maxHealth / BOSS_CONFIG.damagePerHit).toBe(5);
+  });
+
+  it("lets wind break the shield while fire and ice need an opening", () => {
+    expect(resolveBossStrike("shield", "wind")).toEqual({ hit: true, reaction: "push" });
+    expect(resolveBossStrike("shield", "fire")).toEqual({ hit: false, reaction: "blocked" });
+    expect(resolveBossStrike("shield", "ice")).toEqual({ hit: false, reaction: "blocked" });
+    expect(resolveBossStrike("teleport", "fire")).toEqual({ hit: false, reaction: "escaped" });
   });
 
   it("builds 24 cards with the requested pair, triplet, and quad counts", () => {

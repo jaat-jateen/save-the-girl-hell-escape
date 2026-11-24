@@ -1,7 +1,8 @@
 # Work roadmap
 
-- [x] Build the title, ordered lock hub, game-over, bullet, and ending flow.
-- [x] Implement runner, memory, riddle, and isolated boss games with WebAudio.
-- [x] Add browser save/resume, responsive styling, metadata, and progression-rule tests.
-- [x] Verify the latest preview build, run the rule tests, and commit the changes.
-- [ ] Complete an interactive browser playthrough (pending: credits ran out).
+- [x] Keep title, ordered locks, browser save/resume, and ending flow intact.
+- [ ] Upgrade the runner with jump, slide, dash, soul orbs, and a shield.
+- [ ] Explain each riddle answer and allow a retry after a wrong answer.
+- [ ] Freeze the gunshot positions and tighten its hit window.
+- [ ] Replace the boss test buttons with a 30-stone run-up and elemental fight.
+- [ ] Add rule tests, run the tests, verify the preview, and commit the changes.
