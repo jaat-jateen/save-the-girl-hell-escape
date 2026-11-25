@@ -209,6 +209,7 @@
 .runner-progress { height: 6px; margin: 17px 0 13px; overflow: hidden; background: var(--muted); }
 .runner-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--hell-red), var(--lava), var(--ember)); transition: width 100ms linear; }
 .runner-stage { position: relative; height: min(56vh, 390px); min-height: 300px; overflow: hidden; border: 1px solid color-mix(in oklab, var(--hell-red) 53%, var(--border)); background: repeating-linear-gradient(180deg, transparent 0 35px, color-mix(in oklab, var(--ember) 3%, transparent) 36px 37px), linear-gradient(180deg, color-mix(in oklab, var(--hell-red) 19%, var(--background)), var(--background)); }
+.runner-stage { touch-action: none; }
 .runner-lane { position: absolute; inset-block: 0; width: 33.333%; border-right: 1px solid color-mix(in oklab, var(--ember) 17%, transparent); }
 .runner-lane:nth-child(2) { left: 33.333%; }
 .runner-lane:nth-child(3) { left: 66.666%; border-right: 0; }
@@ -224,6 +225,26 @@
 .runner-controls p { margin: 0; color: var(--muted-foreground); font-size: 0.75rem; text-align: center; }
 .runner-controls p span { color: var(--lava); font-weight: 900; }
 .touch-control { width: 58px; height: 52px; border-color: var(--border); color: var(--foreground); }
+.runner-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; margin: 8px 0 12px; color: var(--muted-foreground); font-size: 0.62rem; font-weight: 900; }
+.runner-status span { display: inline-flex; align-items: center; gap: 5px; }
+.runner-status svg { width: 14px; height: 14px; color: var(--lava); }
+.runner-status strong { color: var(--foreground); }
+.runner-shield-ready svg, .runner-shield-ready strong { color: var(--success); }
+.runner-dash-ready, .runner-dash-ready svg { color: var(--gold); }
+.runner-hazard { font-size: 1.35rem; }
+.runner-hazard-spikes, .runner-hazard-blade { animation: hazard-bob 500ms ease-in-out infinite alternate; }
+.runner-hazard-orb { animation: orb-pulse 800ms ease-in-out infinite alternate; }
+.runner-hazard-shield { filter: drop-shadow(0 0 8px color-mix(in oklab, var(--success) 70%, transparent)); }
+.runner-player-jump { bottom: 23%; transform: translateX(-50%) translateY(-27px); }
+.runner-player-slide { height: 38px; transform: translateX(-50%) scaleY(0.78); }
+.runner-player-dashing { border-color: var(--gold); box-shadow: 0 0 24px color-mix(in oklab, var(--gold) 58%, transparent); }
+.runner-lane-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+.runner-lane-controls p { margin: 0; color: var(--muted-foreground); font-size: 0.7rem; text-align: center; }
+.runner-lane-controls p span { color: var(--lava); font-weight: 900; }
+.runner-action-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+.runner-action-button { display: flex; min-width: 0; min-height: 48px; align-items: center; justify-content: center; gap: 6px; padding-inline: 8px; font-weight: 900; }
+.runner-action-button svg { width: 17px; height: 17px; flex: none; }
+.runner-dash-button { border-color: var(--gold); color: var(--gold); }
 
 .stage-badge { flex: none; padding: 7px 9px; border: 1px solid var(--border); color: var(--gold); font-size: 0.63rem; font-weight: 900; }
 .memory-stage-row { display: flex; justify-content: space-between; gap: 8px; margin: 20px 0 10px; color: var(--muted-foreground); font-size: 0.64rem; font-weight: 900; }
@@ -249,6 +270,14 @@
 .riddle-option-correct, .riddle-option-correct:disabled { border-color: var(--success); background: color-mix(in oklab, var(--success) 13%, var(--card)); color: var(--success); }
 .riddle-option-wrong, .riddle-option-wrong:disabled { border-color: var(--hell-red); background: color-mix(in oklab, var(--hell-red) 16%, var(--card)); color: var(--foreground); }
 .riddle-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; color: var(--success); font-size: 0.81rem; }
+.riddle-explanation { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 13px; border-left: 3px solid var(--success); background: color-mix(in oklab, var(--success) 9%, var(--card)); }
+.riddle-explanation-wrong { border-left-color: var(--hell-red); background: color-mix(in oklab, var(--hell-red) 10%, var(--card)); }
+.riddle-explanation > div { min-width: 0; }
+.riddle-explanation strong { display: block; color: var(--success); font-size: 0.82rem; }
+.riddle-explanation-wrong strong { color: var(--hell-red); }
+.riddle-answer { display: block; margin-top: 3px; color: var(--foreground); font-weight: 900; }
+.riddle-explanation p { margin: 5px 0 0; color: var(--muted-foreground); font-size: 0.78rem; line-height: 1.5; }
+.riddle-explanation button { flex: none; }
 
 .boss-portrait { position: relative; display: grid; width: 170px; height: 170px; place-items: center; margin: 28px auto 15px; border: 1px solid color-mix(in oklab, var(--hell-red) 70%, var(--border)); border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--hell-red) 28%, var(--card)), var(--background) 70%); box-shadow: 0 0 34px color-mix(in oklab, var(--hell-red) 20%, transparent); }
 .boss-portrait > span:first-child { font-size: 82px; }
@@ -257,6 +286,67 @@
 .boss-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 23px; }
 .boss-controls button { min-height: 48px; }
 .boss-result { margin: 18px 0 0; color: var(--gold); text-align: center; }
+.boss-runup, .boss-fight { margin-top: 18px; }
+.boss-runup-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.boss-runup-heading h3 { margin: 4px 0 0; color: var(--foreground); font-family: var(--font-display); font-size: 1.7rem; line-height: 1; }
+.boss-runup-heading > strong { color: var(--lava); font-family: var(--font-display); font-size: 1.8rem; white-space: nowrap; }
+.boss-runup-heading > strong span { color: var(--muted-foreground); font-family: var(--font-sans); font-size: 0.72rem; }
+.boss-runup-progress, .boss-health-bar { height: 7px; margin: 12px 0; overflow: hidden; background: var(--muted); }
+.boss-runup-progress span, .boss-health-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--hell-red), var(--lava), var(--ember)); transition: width 160ms linear; }
+.boss-runup-prompt { margin: 12px 0 8px; color: var(--gold); font-size: 0.74rem; font-weight: 900; text-align: center; }
+.boss-runup-track { display: grid; height: 235px; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border: 1px solid color-mix(in oklab, var(--hell-red) 54%, var(--border)); background: repeating-linear-gradient(180deg, transparent 0 33px, color-mix(in oklab, var(--ember) 4%, transparent) 34px 35px), linear-gradient(180deg, color-mix(in oklab, var(--hell-red) 16%, var(--background)), var(--background)); }
+.boss-runup-lane { position: relative; border-right: 1px solid color-mix(in oklab, var(--ember) 16%, transparent); }
+.boss-runup-lane:last-child { border-right: 0; }
+.boss-runup-lane-target { background: color-mix(in oklab, var(--gold) 7%, transparent); }
+.boss-runup-stone, .boss-runup-hero { position: absolute; left: 50%; display: grid; width: 42px; height: 42px; place-items: center; transform: translateX(-50%); font-size: 1.8rem; }
+.boss-runup-stone { top: 18px; animation: stone-drop 500ms ease-in-out infinite alternate; }
+.boss-runup-hero { bottom: 13px; font-size: 2rem; filter: drop-shadow(0 0 8px color-mix(in oklab, var(--lava) 50%, transparent)); }
+.boss-runup-controls { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: 10px; }
+.boss-runup-controls > span { color: var(--muted-foreground); font-size: 0.68rem; text-align: center; }
+.boss-stone-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.boss-stone-counts span { padding: 8px 5px; border: 1px solid var(--border); color: var(--foreground); font-size: 0.7rem; font-weight: 900; text-align: center; }
+.boss-stone-counts-compact { margin-top: 9px; }
+.boss-stone-counts-compact span { padding: 5px 3px; color: var(--muted-foreground); font-size: 0.62rem; }
+.boss-message { min-height: 24px; margin: 12px 0; color: var(--gold); font-size: 0.79rem; line-height: 1.4; text-align: center; }
+.boss-message strong { color: var(--foreground); }
+.boss-review-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.boss-review-actions button { min-height: 46px; }
+.boss-health-heading { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 900; }
+.boss-health-heading strong { color: var(--hell-red); font-family: var(--font-display); font-size: 1.4rem; }
+.boss-health-bar { height: 10px; margin: 7px 0; }
+.boss-health-bar span { background: linear-gradient(90deg, var(--hell-red), var(--lava)); }
+.boss-heart-row { display: flex; align-items: center; gap: 5px; margin: 7px 0 11px; }
+.boss-heart-row svg { width: 17px; height: 17px; }
+.boss-heart-on { color: var(--hell-red); fill: var(--hell-red); }
+.boss-heart-off { color: var(--muted-foreground); }
+.boss-heart-row span { margin-left: 4px; color: var(--muted-foreground); font-size: 0.67rem; }
+.boss-arena { position: relative; display: grid; height: min(43vh, 310px); min-height: 220px; place-items: center; overflow: hidden; border: 1px solid color-mix(in oklab, var(--hell-red) 55%, var(--border)); background: radial-gradient(ellipse at 50% 43%, color-mix(in oklab, var(--hell-red) 25%, var(--card)), var(--background) 72%); }
+.boss-fighter { position: absolute; top: 31%; left: 50%; z-index: 2; font-size: 78px; transform: translate(-50%, -50%); filter: drop-shadow(0 0 15px color-mix(in oklab, var(--hell-red) 72%, transparent)); }
+.boss-arena-teleport .boss-fighter { animation: boss-teleport 400ms steps(2, jump-none) infinite alternate; }
+.boss-arena-shield .boss-fighter { filter: drop-shadow(0 0 17px color-mix(in oklab, var(--gold) 76%, transparent)); }
+.boss-arena-shield::before { position: absolute; top: 8%; left: 50%; width: 150px; height: 150px; border: 2px solid color-mix(in oklab, var(--gold) 72%, transparent); border-radius: 50%; content: ""; transform: translateX(-50%); box-shadow: 0 0 20px color-mix(in oklab, var(--gold) 34%, transparent); }
+.boss-effect-fire .boss-fighter { animation: boss-burn 350ms ease-in-out infinite alternate; }
+.boss-effect-ice .boss-fighter { filter: drop-shadow(0 0 17px color-mix(in oklab, var(--success) 74%, transparent)); }
+.boss-effect-wind .boss-fighter { animation: boss-push 450ms ease-out; }
+.boss-mode-label { position: absolute; top: 13px; left: 50%; color: var(--gold); font-size: 0.64rem; font-weight: 900; transform: translateX(-50%); }
+.boss-hero { position: absolute; right: 18%; bottom: 14px; font-size: 2rem; filter: drop-shadow(0 0 8px color-mix(in oklab, var(--lava) 58%, transparent)); }
+.boss-projectile { position: absolute; top: 52%; left: 50%; z-index: 3; font-size: 2rem; animation: projectile-fly 900ms linear infinite; }
+.boss-projectile-dodged { opacity: 0.35; animation: projectile-miss 500ms ease-out forwards; }
+.boss-arena-under-attack { border-color: var(--hell-red); box-shadow: inset 0 0 28px color-mix(in oklab, var(--hell-red) 16%, transparent); }
+.boss-fight > .boss-message { min-height: 22px; }
+.boss-weapon-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.boss-weapon { display: flex; min-width: 0; min-height: 66px; align-items: center; gap: 6px; padding: 7px; color: var(--foreground); }
+.boss-weapon > svg { width: 19px; height: 19px; flex: none; color: var(--lava); }
+.boss-weapon > span { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; font-size: 0.65rem; font-weight: 900; }
+.boss-weapon small { color: var(--muted-foreground); font-size: 0.55rem; font-weight: 600; }
+.boss-weapon > strong { margin-left: auto; color: var(--gold); font-size: 0.65rem; }
+.boss-weapon-ice > svg { color: var(--success); }
+.boss-weapon-wind > svg { color: var(--gold); }
+.boss-fight-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.boss-fight-footer > span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted-foreground); font-size: 0.65rem; }
+.boss-fight-footer > span svg { width: 14px; height: 14px; color: var(--gold); }
+.boss-dodge-button { min-height: 48px; font-weight: 900; }
+.boss-dodge-button:disabled { opacity: 0.65; }
 
 .bullet-game { overflow: hidden; }
 .bullet-instruction { margin: 18px 0 4px; color: var(--muted-foreground); font-size: 0.86rem; }
