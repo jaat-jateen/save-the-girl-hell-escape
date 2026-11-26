@@ -21,11 +21,12 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   const runupIndexRef = useRef(0);
   const [lane, setLane] = useState(1);
   const laneRef = useRef(1);
+  const touchStart = useRef<number | null>(null);
   const [inventory, setInventory] = useState<Inventory>(INITIAL_INVENTORY);
   const inventoryRef = useRef<Inventory>(INITIAL_INVENTORY);
-  const [bossHealth, setBossHealth] = useState(BOSS_CONFIG.maxHealth);
+  const [bossHealth, setBossHealth] = useState(Math.max(0, BOSS_CONFIG.maxHealth));
   const bossHealthRef = useRef(BOSS_CONFIG.maxHealth);
-  const [hearts, setHearts] = useState(BOSS_CONFIG.lives);
+  const [hearts, setHearts] = useState(Math.max(0, BOSS_CONFIG.lives));
   const heartsRef = useRef(BOSS_CONFIG.lives);
   const [bossPosture, setBossPosture] = useState<BossPosture>("open");
   const bossPostureRef = useRef<BossPosture>("open");
@@ -101,7 +102,9 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
     const postureTimer = window.setInterval(() => {
       if (bossEffectRef.current === "ice" && effectUntilRef.current > Date.now()) return;
       const roll = Math.random();
-      const posture: BossPosture = roll < 0.34 ? "shield" : roll < 0.63 ? "teleport" : "open";
+      const posture: BossPosture = roll < BOSS_CONFIG.shieldPostureChance
+        ? "shield"
+        : roll < BOSS_CONFIG.shieldPostureChance + BOSS_CONFIG.teleportPostureChance ? "teleport" : "open";
       bossPostureRef.current = posture;
       setBossPosture(posture);
     }, BOSS_CONFIG.postureChangeMs);
@@ -122,7 +125,7 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
           setHearts(remaining);
           setMessage(remaining > 0 ? "Fireball lag gaya—dodge jaldi dabana!" : "Hero gir gaya! Phir se try karna.");
           playSound("lose");
-          if (remaining === 0) loseTimeoutRef.current = window.setTimeout(onLose, 650);
+          if (remaining === 0) loseTimeoutRef.current = window.setTimeout(onLose, BOSS_CONFIG.failPauseMs);
         }
         incomingRef.current = false;
         setIncoming(false);
@@ -159,7 +162,7 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   };
 
   const beginFight = () => {
-    if (collected < 5) return;
+    if (collected < BOSS_CONFIG.minimumStonesToFight) return;
     bossHealthRef.current = BOSS_CONFIG.maxHealth;
     heartsRef.current = BOSS_CONFIG.lives;
     bossPostureRef.current = "open";
@@ -249,7 +252,17 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
           {phase === "runup" ? (
             <>
               <p className="boss-runup-prompt">{elementIcon[targetElement]} {elementLabel[targetElement]} stone · LANE {targetLane + 1}</p>
-              <div className="boss-runup-track" aria-label="Three lanes on the run to the villain">
+              <div
+                className="boss-runup-track"
+                aria-label="Three lanes on the run to the villain"
+                onTouchStart={(event) => { touchStart.current = event.changedTouches[0]?.clientX ?? null; }}
+                onTouchEnd={(event) => {
+                  const start = touchStart.current;
+                  const end = event.changedTouches[0]?.clientX;
+                  touchStart.current = null;
+                  if (start !== null && end !== undefined && Math.abs(end - start) > 28) moveLane(end < start ? -1 : 1);
+                }}
+              >
                 {[0, 1, 2].map((laneIndex) => (
                   <div key={laneIndex} className={`boss-runup-lane${laneIndex === targetLane ? " boss-runup-lane-target" : ""}`}>
                     {laneIndex === targetLane ? <span className="boss-runup-stone">{elementIcon[targetElement]}</span> : null}
@@ -271,7 +284,7 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
               <p className="boss-message" role="status">{message} <strong>({collected} / {BOSS_CONFIG.totalStones} mile)</strong></p>
               <div className="boss-review-actions">
                 <Button variant="outline" onClick={retryRunup}>Run-up dobara</Button>
-                <Button onClick={beginFight} disabled={collected < 5}><Swords aria-hidden="true" /> {collected >= BOSS_CONFIG.totalStones ? "Boss se lado" : "Jo pathar mile unse lado"}</Button>
+                <Button onClick={beginFight} disabled={collected < BOSS_CONFIG.minimumStonesToFight}><Swords aria-hidden="true" /> {collected >= BOSS_CONFIG.totalStones ? "Boss se lado" : "Jo pathar mile unse lado"}</Button>
               </div>
             </>
           )}

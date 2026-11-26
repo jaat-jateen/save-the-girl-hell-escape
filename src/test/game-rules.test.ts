@@ -39,6 +39,7 @@ describe("Save the Girl rules", () => {
     expect(BOSS_CONFIG.stonesPerElement).toBe(10);
     expect(BOSS_CONFIG.maxHealth).toBe(100);
     expect(BOSS_CONFIG.damagePerHit).toBe(20);
+    expect(BOSS_CONFIG.minimumStonesToFight).toBe(5);
     expect(BOSS_CONFIG.maxHealth / BOSS_CONFIG.damagePerHit).toBe(5);
   });
 
@@ -47,6 +48,9 @@ describe("Save the Girl rules", () => {
     expect(resolveBossStrike("shield", "fire")).toEqual({ hit: false, reaction: "blocked" });
     expect(resolveBossStrike("shield", "ice")).toEqual({ hit: false, reaction: "blocked" });
     expect(resolveBossStrike("teleport", "fire")).toEqual({ hit: false, reaction: "escaped" });
+    expect(resolveBossStrike("open", "fire")).toEqual({ hit: true, reaction: "burn" });
+    expect(resolveBossStrike("open", "ice")).toEqual({ hit: true, reaction: "freeze" });
+    expect(resolveBossStrike("open", "wind")).toEqual({ hit: true, reaction: "push" });
   });
 
   it("builds 24 cards with the requested pair, triplet, and quad counts", () => {

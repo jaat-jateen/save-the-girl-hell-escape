@@ -72,13 +72,13 @@ export default function BulletMoment({ lockIndex, onHit, onMiss }: BulletMomentP
       if (didBulletHit(shotPosition, shotTarget, hitWindow)) {
         setBroken(true);
         playSound("win");
-        winTimeoutRef.current = window.setTimeout(onHit, 850);
+        winTimeoutRef.current = window.setTimeout(onHit, BULLET_CONFIG.winPauseMs);
       } else {
         setMissed(true);
         setSlowMotion(false);
         playSound("lose");
       }
-    }, 520);
+    }, BULLET_CONFIG.shotResultDelayMs);
   }, [broken, lockIndex, missed, onHit, spent]);
 
   useEffect(() => {

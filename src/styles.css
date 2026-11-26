@@ -295,6 +295,7 @@
 .boss-runup-progress span, .boss-health-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--hell-red), var(--lava), var(--ember)); transition: width 160ms linear; }
 .boss-runup-prompt { margin: 12px 0 8px; color: var(--gold); font-size: 0.74rem; font-weight: 900; text-align: center; }
 .boss-runup-track { display: grid; height: 235px; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border: 1px solid color-mix(in oklab, var(--hell-red) 54%, var(--border)); background: repeating-linear-gradient(180deg, transparent 0 33px, color-mix(in oklab, var(--ember) 4%, transparent) 34px 35px), linear-gradient(180deg, color-mix(in oklab, var(--hell-red) 16%, var(--background)), var(--background)); }
+.boss-runup-track { touch-action: none; }
 .boss-runup-lane { position: relative; border-right: 1px solid color-mix(in oklab, var(--ember) 16%, transparent); }
 .boss-runup-lane:last-child { border-right: 0; }
 .boss-runup-lane-target { background: color-mix(in oklab, var(--gold) 7%, transparent); }
@@ -393,6 +394,14 @@
 @keyframes cage-pulse { 0%, 100% { box-shadow: 0 0 22px color-mix(in oklab, var(--hell-red) 24%, transparent), inset 0 0 24px color-mix(in oklab, var(--lava) 10%, transparent); } 50% { box-shadow: 0 0 33px color-mix(in oklab, var(--hell-red) 38%, transparent), inset 0 0 30px color-mix(in oklab, var(--lava) 16%, transparent); } }
 @keyframes lock-glow { 0%, 100% { box-shadow: inset 0 0 16px color-mix(in oklab, var(--hell-red) 14%, transparent), 0 0 12px color-mix(in oklab, var(--lava) 14%, transparent); } 50% { box-shadow: inset 0 0 20px color-mix(in oklab, var(--hell-red) 25%, transparent), 0 0 20px color-mix(in oklab, var(--lava) 28%, transparent); } }
 @keyframes warning-flash { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+@keyframes hazard-bob { from { transform: translate(-50%, -50%) rotate(-8deg); } to { transform: translate(-50%, -58%) rotate(8deg); } }
+@keyframes orb-pulse { from { transform: translate(-50%, -50%) scale(0.86); } to { transform: translate(-50%, -50%) scale(1.15); } }
+@keyframes stone-drop { from { transform: translate(-50%, -4px); } to { transform: translate(-50%, 5px); } }
+@keyframes boss-teleport { from { opacity: 1; filter: blur(0); } to { opacity: 0.28; filter: blur(6px); } }
+@keyframes boss-burn { from { filter: drop-shadow(0 0 12px var(--lava)); } to { filter: drop-shadow(0 0 24px var(--ember)); } }
+@keyframes boss-push { from { transform: translate(-50%, -50%); } to { transform: translate(-25%, -50%); } }
+@keyframes projectile-fly { from { transform: translate(0, 0) scale(0.78); } to { transform: translate(92px, 86px) scale(1.15); } }
+@keyframes projectile-miss { to { transform: translate(125px, 112px) rotate(35deg); opacity: 0; } }
 @keyframes lock-break { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 55% { transform: translate(-50%, -62%) scale(1.7) rotate(25deg); opacity: 1; } 100% { transform: translate(-50%, -85%) scale(0.2) rotate(90deg); opacity: 0; } }
 @keyframes girl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes confetti-fall { 0% { transform: translateY(-15vh) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(110vh) rotate(500deg); opacity: 0; } }
@@ -416,17 +425,38 @@
   .order-note { flex-wrap: wrap; gap: 6px; font-size: 0.64rem; }
   .order-note i { width: 100%; margin: 2px 0 0; text-align: center; }
   .game-shell { padding: 17px 13px; }
-  .runner-stage { min-height: 315px; height: 48vh; }
+  .runner-stage { min-height: 260px; height: 36vh; }
   .runner-controls p { max-width: 135px; font-size: 0.66rem; }
+  .runner-status { gap: 7px; font-size: 0.56rem; }
+  .runner-action-controls { gap: 5px; }
+  .runner-action-button { min-height: 44px; gap: 4px; font-size: 0.76rem; }
+  .runner-lane-controls p { max-width: 150px; font-size: 0.64rem; }
   .memory-card { height: 69px; }
   .memory-grid { gap: 5px; }
   .memory-emoji { font-size: 1.08rem; }
   .memory-label { font-size: 0.42rem; }
   .riddle-options { grid-template-columns: 1fr; }
   .riddle-option { min-height: 49px; }
+  .riddle-explanation { align-items: stretch; flex-direction: column; }
+  .riddle-explanation button { width: 100%; }
   .bullet-stage { height: 178px; }
   .bullet-miss { align-items: stretch; flex-direction: column; }
   .bullet-miss button { width: 100%; }
+  .boss-runup-track { height: 190px; }
+  .boss-runup-controls > span { max-width: 150px; font-size: 0.61rem; }
+  .boss-stone-counts span { font-size: 0.62rem; }
+  .boss-review-actions { flex-direction: column; }
+  .boss-review-actions button { width: 100%; }
+  .boss-arena { height: 27vh; min-height: 200px; }
+  .boss-fighter { font-size: 68px; }
+  .boss-weapon-controls { gap: 5px; }
+  .boss-weapon { min-height: 62px; gap: 4px; padding: 5px; }
+  .boss-weapon > span { font-size: 0.58rem; }
+  .boss-weapon small { font-size: 0.48rem; }
+  .boss-weapon > strong { font-size: 0.58rem; }
+  .boss-fight-footer { align-items: stretch; flex-direction: column; }
+  .boss-fight-footer > span { justify-content: center; }
+  .boss-dodge-button { width: 100%; }
   .result-screen, .ending-screen { min-height: 72svh; }
 }
 

@@ -17,6 +17,7 @@ export const GIRL_LINES = [
 ] as const;
 
 export const RUNNER_CONFIG = {
+  laneCount: 3,
   targetMeters: 1000,
   tickMs: 48,
   startSpeed: 25,
@@ -27,12 +28,16 @@ export const RUNNER_CONFIG = {
   laneChangeCooldownMs: 100,
   fireballChance: 0.36,
   collisionDistance: 9,
+  hazardWarningMeters: 30,
+  updateEveryTicks: 2,
   jumpDurationMs: 820,
   slideDurationMs: 760,
   dashDurationMs: 1250,
   shieldBlocks: 1,
   orbChance: 0.18,
   shieldChance: 0.06,
+  spikeChance: 0.22,
+  bladeChance: 0.22,
 } as const;
 
 export const MEMORY_STAGES = [
@@ -92,6 +97,8 @@ export const BULLET_CONFIG = {
   hitWindowByLock: [2.2, 1.9, 1.6, 1.3],
   movingTargetFromLock: 2,
   targetWobble: 7,
+  shotResultDelayMs: 520,
+  winPauseMs: 850,
   retryMessageMs: 1500,
 } as const;
 
@@ -103,9 +110,13 @@ export const BOSS_CONFIG = {
   maxHealth: 100,
   damagePerHit: 20,
   lives: 3,
+  minimumStonesToFight: 5,
   postureChangeMs: 1100,
+  shieldPostureChance: 0.34,
+  teleportPostureChance: 0.29,
   attackEveryMs: 3300,
   projectileWarningMs: 1000,
   elementEffectMs: 1500,
+  failPauseMs: 650,
   winPauseMs: 1000,
 } as const;

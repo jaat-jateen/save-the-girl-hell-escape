@@ -42,7 +42,7 @@ export default function GameRunner({ onWin, onLose }: GameProps) {
     if (now - lastLaneChange.current < RUNNER_CONFIG.laneChangeCooldownMs) return;
     lastLaneChange.current = now;
     const current = stateRef.current;
-    const lane = Math.max(0, Math.min(2, current.lane + direction));
+    const lane = Math.max(0, Math.min(RUNNER_CONFIG.laneCount - 1, current.lane + direction));
     if (lane === current.lane) return;
     const next = { ...current, lane };
     stateRef.current = next;
@@ -171,7 +171,7 @@ export default function GameRunner({ onWin, onLose }: GameProps) {
         return;
       }
       frames += 1;
-      if (frames % 2 === 0) setRunner(nextState);
+      if (frames % RUNNER_CONFIG.updateEveryTicks === 0) setRunner(nextState);
     }, RUNNER_CONFIG.tickMs);
 
     spawnHandle = window.setInterval(() => {
@@ -180,16 +180,16 @@ export default function GameRunner({ onWin, onLose }: GameProps) {
       const roll = Math.random();
       const kind: HazardKind = roll < RUNNER_CONFIG.orbChance
         ? "orb"
-        : roll < RUNNER_CONFIG.orbChance + RUNNER_CONFIG.shieldChance
+          : roll < RUNNER_CONFIG.orbChance + RUNNER_CONFIG.shieldChance
           ? "shield"
-          : roll < 0.48
+            : roll < RUNNER_CONFIG.orbChance + RUNNER_CONFIG.shieldChance + RUNNER_CONFIG.spikeChance
             ? "spikes"
-            : roll < 0.72
+              : roll < RUNNER_CONFIG.orbChance + RUNNER_CONFIG.shieldChance + RUNNER_CONFIG.spikeChance + RUNNER_CONFIG.bladeChance
               ? "blade"
               : Math.random() < RUNNER_CONFIG.fireballChance ? "fire" : "lava";
       const hazard: Hazard = {
         id: nextHazardId.current++,
-        lane: Math.floor(Math.random() * 3),
+        lane: Math.floor(Math.random() * RUNNER_CONFIG.laneCount),
         meters: RUNNER_CONFIG.obstacleStartMeters,
         kind,
       };
@@ -239,12 +239,12 @@ export default function GameRunner({ onWin, onLose }: GameProps) {
           const deltaX = touch.clientX - start.x;
           const deltaY = touch.clientY - start.y;
           if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) <= 28) return;
-          if (Math.abs(deltaX) > Math.abs(deltaY)) moveLane(deltaX < 0 ? 1 : -1);
+          if (Math.abs(deltaX) > Math.abs(deltaY)) moveLane(deltaX < 0 ? -1 : 1);
           else activateMove(deltaY < 0 ? "jump" : "slide");
         }}
       >
-        {[0, 1, 2].map((lane) => {
-          const warned = runner.hazards.some((hazard) => hazard.lane === lane && hazard.kind !== "orb" && hazard.kind !== "shield" && hazard.meters <= 30);
+        {Array.from({ length: RUNNER_CONFIG.laneCount }, (_, lane) => {
+          const warned = runner.hazards.some((hazard) => hazard.lane === lane && hazard.kind !== "orb" && hazard.kind !== "shield" && hazard.meters <= RUNNER_CONFIG.hazardWarningMeters);
           return <div key={lane} className={`runner-lane${warned ? " runner-lane-warning" : ""}`} />;
         })}
         <div className="runner-demon" aria-hidden="true">🐉</div>
