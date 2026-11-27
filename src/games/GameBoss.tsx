@@ -24,9 +24,9 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   const touchStart = useRef<number | null>(null);
   const [inventory, setInventory] = useState<Inventory>(INITIAL_INVENTORY);
   const inventoryRef = useRef<Inventory>(INITIAL_INVENTORY);
-  const [bossHealth, setBossHealth] = useState(Math.max(0, BOSS_CONFIG.maxHealth));
+  const [bossHealth, setBossHealth] = useState(BOSS_CONFIG.maxHealth);
   const bossHealthRef = useRef(BOSS_CONFIG.maxHealth);
-  const [hearts, setHearts] = useState(Math.max(0, BOSS_CONFIG.lives));
+  const [hearts, setHearts] = useState(BOSS_CONFIG.lives);
   const heartsRef = useRef(BOSS_CONFIG.lives);
   const [bossPosture, setBossPosture] = useState<BossPosture>("open");
   const bossPostureRef = useRef<BossPosture>("open");
