@@ -5,14 +5,20 @@ import { Button } from "@/components/ui/button";
 import { createMemoryDeck, type MemoryCard } from "@/games/gameLogic";
 import { playSound } from "@/games/audio";
 import type { GameProps } from "@/games/types";
+import { useInstantPress } from "@/games/useInstantPress";
 
-export default function GameMemory({ onWin, onLose: _onLose }: GameProps) {
-  const [stageIndex, setStageIndex] = useState(0);
+type GameMemoryProps = GameProps & { initialStage?: number };
+
+export default function GameMemory({ onWin, onLose: _onLose, initialStage = 0 }: GameMemoryProps) {
+  const [stageIndex, setStageIndex] = useState(
+    Math.max(0, Math.min(MEMORY_STAGES.length - 1, initialStage)),
+  );
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [revealed, setRevealed] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const timeoutRef = useRef<number | undefined>(undefined);
+  const bindPress = useInstantPress();
   const stage = MEMORY_STAGES[stageIndex];
 
   useEffect(() => {
@@ -83,7 +89,7 @@ export default function GameMemory({ onWin, onLose: _onLose }: GameProps) {
               aria-label={isFaceUp ? `${card.icon} ${card.label}` : "Reveal card"}
               aria-pressed={isFaceUp}
               disabled={busy || matched.includes(card.id)}
-              onClick={() => flip(card)}
+              {...bindPress(() => flip(card), busy || matched.includes(card.id) || revealed.includes(card.id))}
             >
               {isFaceUp ? (
                 <span className="memory-face">

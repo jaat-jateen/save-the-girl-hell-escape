@@ -1,20 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Flame } from "lucide-react";
 
-import { RIDDLE_COUNT } from "@/config";
+import { RIDDLE_CONFIG, RIDDLE_COUNT } from "@/config";
 import { Button } from "@/components/ui/button";
 import { getRiddleRound, type Riddle } from "@/games/gameLogic";
 import { playSound } from "@/games/audio";
 import type { GameProps } from "@/games/types";
+import { useInstantPress } from "@/games/useInstantPress";
 
-export default function GameRiddle({ onWin }: GameProps) {
+export default function GameRiddle({ onWin, onLose }: GameProps) {
   const [questions, setQuestions] = useState<Riddle[]>([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [loseCountdownSec, setLoseCountdownSec] = useState<number | null>(null);
+  const loseTimeoutRef = useRef<number | undefined>(undefined);
+  const countdownIntervalRef = useRef<number | undefined>(undefined);
+  const bindPress = useInstantPress();
 
   useEffect(() => {
     setQuestions(getRiddleRound());
+    return () => {
+      if (loseTimeoutRef.current !== undefined) window.clearTimeout(loseTimeoutRef.current);
+      if (countdownIntervalRef.current !== undefined) window.clearInterval(countdownIntervalRef.current);
+    };
   }, []);
 
   const question = questions[questionIndex];
@@ -23,13 +32,24 @@ export default function GameRiddle({ onWin }: GameProps) {
     setSelected(choiceIndex);
     const correct = choiceIndex === question.answer;
     setIsCorrect(correct);
-    if (correct) playSound("win");
-    else playSound("lose");
-  };
+    if (correct) {
+      playSound("win");
+      return;
+    }
 
-  const retryQuestion = () => {
-    setSelected(null);
-    setIsCorrect(false);
+    playSound("lose");
+    const totalSeconds = Math.ceil(RIDDLE_CONFIG.wrongAnswerPauseMs / 1000);
+    setLoseCountdownSec(totalSeconds);
+    countdownIntervalRef.current = window.setInterval(() => {
+      setLoseCountdownSec((prev) => (prev !== null && prev > 1 ? prev - 1 : prev));
+    }, 1000);
+    loseTimeoutRef.current = window.setTimeout(() => {
+      if (countdownIntervalRef.current !== undefined) {
+        window.clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = undefined;
+      }
+      onLose();
+    }, RIDDLE_CONFIG.wrongAnswerPauseMs);
   };
 
   const continueRound = () => {
@@ -66,7 +86,7 @@ export default function GameRiddle({ onWin }: GameProps) {
               className={`riddle-option${status}`}
               disabled={selected !== null}
               aria-pressed={isSelected}
-              onClick={() => answer(index)}
+              {...bindPress(() => answer(index), selected !== null)}
             >
               <span className="riddle-letter">{String.fromCharCode(65 + index)}</span>
               <span>{choice}</span>
@@ -85,7 +105,7 @@ export default function GameRiddle({ onWin }: GameProps) {
           {isCorrect ? (
             <Button onClick={continueRound}>{questionIndex === RIDDLE_COUNT - 1 ? "Unlock the seal" : "Agla sawal"}</Button>
           ) : (
-            <Button variant="outline" onClick={retryQuestion}>Dobara try karo</Button>
+            <span className="riddle-countdown">Game over in {loseCountdownSec ?? 5}s…</span>
           )}
         </div>
       ) : null}

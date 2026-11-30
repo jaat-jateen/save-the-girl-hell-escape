@@ -12,15 +12,46 @@ import {
   type BossStonePlanItem,
 } from "@/games/gameLogic";
 import type { GameProps } from "@/games/types";
+import { useInstantPress } from "@/games/useInstantPress";
 
 type BossPhase = "runup" | "review" | "fight";
 type Inventory = Record<BossElement, number>;
 type FallingStone = { id: number; element: BossElement; lane: number; y: number };
+type HeroShot = { id: number; element: BossElement; outcome: "hit" | "blocked" | "escaped" };
+type ArenaPopup = { id: number; side: "boss" | "hero"; text: string; tone: "damage" | "block" | "dodge" | "hurt" };
 
 const ELEMENTS: BossElement[] = ["fire", "ice", "wind"];
 const INITIAL_INVENTORY: Inventory = { fire: 0, ice: 0, wind: 0 };
 const elementIcon = { fire: "🔥", ice: "🧊", wind: "💨" } as const;
 const elementLabel = { fire: "Fireball", ice: "Ice", wind: "Wind" } as const;
+
+function DemonLordArt({ defeated, frozen }: { defeated: boolean; frozen: boolean }) {
+  return (
+    <svg className="boss-demon-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <radialGradient id="demonGlow" cx="50%" cy="45%" r="50%">
+          <stop offset="0%" stopColor={frozen ? "#60d394" : "#ff6b1a"} stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#1b0706" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="60" cy="60" r="52" fill="url(#demonGlow)" />
+      {/* Curved horns */}
+      <path d="M35 44 C18 32, 16 14, 28 8 C26 22, 34 30, 44 36 Z" fill="#ffd166" />
+      <path d="M85 44 C102 32, 104 14, 92 8 C94 22, 86 30, 76 36 Z" fill="#ffd166" />
+      {/* Cape / shoulders */}
+      <path d="M22 106 L34 62 L86 62 L98 106 Z" fill={defeated ? "#3d1a1a" : "#7a1414"} stroke="#ff6b1a" strokeWidth="2.5" />
+      {/* Demon head */}
+      <path d="M36 42 C36 26, 84 26, 84 42 L80 76 C75 88, 45 88, 40 76 Z" fill={frozen ? "#244742" : "#3a0b0b"} stroke="#ff6b1a" strokeWidth="2.5" />
+      {/* Glowing eyes */}
+      <polygon points="44,48 56,53 45,56" fill={defeated ? "#666" : "#ffd166"} />
+      <polygon points="76,48 64,53 75,56" fill={defeated ? "#666" : "#ffd166"} />
+      {/* Fanged jaw */}
+      <path d="M46 68 Q60 76 74 68" fill="none" stroke="#ff6b1a" strokeWidth="3" strokeLinecap="round" />
+      <polygon points="49,68 53,68 51,75" fill="#fff5e6" />
+      <polygon points="67,68 71,68 69,75" fill="#fff5e6" />
+    </svg>
+  );
+}
 
 function splitCaughtStones(list: FallingStone[], activeLane: number) {
   const remaining: FallingStone[] = [];
@@ -35,8 +66,16 @@ function splitCaughtStones(list: FallingStone[], activeLane: number) {
   return { remaining, caught };
 }
 
-export default function GameBoss({ onWin, onLose }: GameProps) {
-  const [phase, setPhase] = useState<BossPhase>("runup");
+type GameBossProps = GameProps & { initialPhase?: "runup" | "fight" };
+const FULL_INVENTORY: Inventory = {
+  fire: BOSS_CONFIG.stonesPerElement,
+  ice: BOSS_CONFIG.stonesPerElement,
+  wind: BOSS_CONFIG.stonesPerElement,
+};
+
+export default function GameBoss({ onWin, onLose, initialPhase = "runup" }: GameBossProps) {
+  const startInFight = initialPhase === "fight";
+  const [phase, setPhase] = useState<BossPhase>(startInFight ? "fight" : "runup");
   const [resolvedCount, setResolvedCount] = useState(0);
   const planRef = useRef<BossStonePlanItem[]>(createBossStonePlan());
   const spawnedRef = useRef(0);
@@ -49,8 +88,8 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   const laneRef = useRef(1);
   const touchStart = useRef<number | null>(null);
   const swipedRef = useRef(false);
-  const [inventory, setInventory] = useState<Inventory>(INITIAL_INVENTORY);
-  const inventoryRef = useRef<Inventory>(INITIAL_INVENTORY);
+  const [inventory, setInventory] = useState<Inventory>(startInFight ? FULL_INVENTORY : INITIAL_INVENTORY);
+  const inventoryRef = useRef<Inventory>(startInFight ? FULL_INVENTORY : INITIAL_INVENTORY);
   const [bossHealth, setBossHealth] = useState(BOSS_CONFIG.maxHealth);
   const bossHealthRef = useRef(BOSS_CONFIG.maxHealth);
   const [hearts, setHearts] = useState(BOSS_CONFIG.lives);
@@ -66,11 +105,22 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   const dodgedRef = useRef(false);
   const [defeated, setDefeated] = useState(false);
   const defeatedRef = useRef(false);
-  const [message, setMessage] = useState("Upar se aate hue pathar pakdo!");
+  const [heroShot, setHeroShot] = useState<HeroShot | null>(null);
+  const [bossHurt, setBossHurt] = useState<"hit" | "blocked" | "escaped" | null>(null);
+  const [heroHurt, setHeroHurt] = useState(false);
+  const [popup, setPopup] = useState<ArenaPopup | null>(null);
+  const animIdRef = useRef(0);
+  const [message, setMessage] = useState(
+    startInFight ? "Villain ko shield, teleport aur fireballs se harao!" : "Upar se aate hue pathar pakdo!",
+  );
   const attackTimeoutRef = useRef<number | undefined>(undefined);
   const effectTimeoutRef = useRef<number | undefined>(undefined);
+  const shotTimeoutRef = useRef<number | undefined>(undefined);
+  const heroHurtTimeoutRef = useRef<number | undefined>(undefined);
+  const popupTimeoutRef = useRef<number | undefined>(undefined);
   const loseTimeoutRef = useRef<number | undefined>(undefined);
   const winTimeoutRef = useRef<number | undefined>(undefined);
+  const bindPress = useInstantPress();
 
   const applyCaughtStones = useCallback((caught: FallingStone[]) => {
     if (caught.length === 0) return;
@@ -189,6 +239,13 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
     return () => window.clearInterval(timer);
   }, [applyCaughtStones, finishRunupIfDone, phase]);
 
+  const showPopup = useCallback((side: "boss" | "hero", text: string, tone: ArenaPopup["tone"]) => {
+    const id = ++animIdRef.current;
+    setPopup({ id, side, text, tone });
+    if (popupTimeoutRef.current !== undefined) window.clearTimeout(popupTimeoutRef.current);
+    popupTimeoutRef.current = window.setTimeout(() => setPopup(null), 650);
+  }, []);
+
   useEffect(() => {
     if (phase !== "fight") return;
     const postureTimer = window.setInterval(() => {
@@ -201,7 +258,7 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
       setBossPosture(posture);
     }, BOSS_CONFIG.postureChangeMs);
     const attackTimer = window.setInterval(() => {
-      if (incomingRef.current || defeatedRef.current) return;
+      if (incomingRef.current || defeatedRef.current || heartsRef.current <= 0) return;
       incomingRef.current = true;
       dodgedRef.current = false;
       setIncoming(true);
@@ -209,12 +266,21 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
       setMessage("Fireball aa raha hai—abhi DODGE dabao!");
       playSound("heartbeat");
       attackTimeoutRef.current = window.setTimeout(() => {
+        if (defeatedRef.current) {
+          incomingRef.current = false;
+          setIncoming(false);
+          return;
+        }
         if (dodgedRef.current) {
           setMessage("Sahi dodge! Ab palatkar vaar karo.");
         } else {
           const remaining = Math.max(0, heartsRef.current - 1);
           heartsRef.current = remaining;
           setHearts(remaining);
+          setHeroHurt(true);
+          if (heroHurtTimeoutRef.current !== undefined) window.clearTimeout(heroHurtTimeoutRef.current);
+          heroHurtTimeoutRef.current = window.setTimeout(() => setHeroHurt(false), 500);
+          showPopup("hero", "-1 ❤️", "hurt");
           setMessage(remaining > 0 ? "Fireball lag gaya—dodge jaldi dabana!" : "Hero gir gaya! Phir se try karna.");
           playSound("lose");
           if (remaining === 0) loseTimeoutRef.current = window.setTimeout(onLose, BOSS_CONFIG.failPauseMs);
@@ -228,11 +294,14 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
       window.clearInterval(attackTimer);
       if (attackTimeoutRef.current !== undefined) window.clearTimeout(attackTimeoutRef.current);
     };
-  }, [onLose, phase]);
+  }, [onLose, phase, showPopup]);
 
   useEffect(() => () => {
     if (attackTimeoutRef.current !== undefined) window.clearTimeout(attackTimeoutRef.current);
     if (effectTimeoutRef.current !== undefined) window.clearTimeout(effectTimeoutRef.current);
+    if (shotTimeoutRef.current !== undefined) window.clearTimeout(shotTimeoutRef.current);
+    if (heroHurtTimeoutRef.current !== undefined) window.clearTimeout(heroHurtTimeoutRef.current);
+    if (popupTimeoutRef.current !== undefined) window.clearTimeout(popupTimeoutRef.current);
     if (loseTimeoutRef.current !== undefined) window.clearTimeout(loseTimeoutRef.current);
     if (winTimeoutRef.current !== undefined) window.clearTimeout(winTimeoutRef.current);
   }, []);
@@ -264,22 +333,43 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
     bossPostureRef.current = "open";
     bossEffectRef.current = null;
     effectUntilRef.current = 0;
+    incomingRef.current = false;
+    dodgedRef.current = false;
     defeatedRef.current = false;
     setBossHealth(BOSS_CONFIG.maxHealth);
     setHearts(BOSS_CONFIG.lives);
     setBossPosture("open");
     setBossEffect(null);
+    setIncoming(false);
+    setDodged(false);
     setDefeated(false);
+    setHeroShot(null);
+    setBossHurt(null);
+    setHeroHurt(false);
+    setPopup(null);
     setMessage("Villain ko shield, teleport aur fireballs se harao!");
     setPhase("fight");
   };
 
-  const dodge = () => {
+  const dodge = useCallback(() => {
     if (!incomingRef.current || dodgedRef.current || defeatedRef.current) return;
     dodgedRef.current = true;
     setDodged(true);
+    showPopup("hero", "DODGED!", "dodge");
     playSound("step");
-  };
+  }, [showPopup]);
+
+  useEffect(() => {
+    if (phase !== "fight") return;
+    const handleFightKey = (event: KeyboardEvent) => {
+      if (event.code === "Space" || event.key === "ArrowDown" || event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        dodge();
+      }
+    };
+    window.addEventListener("keydown", handleFightKey);
+    return () => window.removeEventListener("keydown", handleFightKey);
+  }, [dodge, phase]);
 
   const throwStone = (element: BossElement) => {
     if (phase !== "fight" || inventoryRef.current[element] <= 0 || defeatedRef.current || heartsRef.current <= 0) return;
@@ -288,12 +378,24 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
     setInventory(nextInventory);
     playSound("shot");
     const strike = resolveBossStrike(bossPostureRef.current, element);
+    const outcome: HeroShot["outcome"] = strike.hit ? "hit" : strike.reaction === "blocked" ? "blocked" : "escaped";
+    const shotId = ++animIdRef.current;
+    setHeroShot({ id: shotId, element, outcome });
+    setBossHurt(outcome);
+    if (shotTimeoutRef.current !== undefined) window.clearTimeout(shotTimeoutRef.current);
+    shotTimeoutRef.current = window.setTimeout(() => {
+      setHeroShot(null);
+      setBossHurt(null);
+    }, 480);
+
     if (!strike.hit) {
+      showPopup("boss", strike.reaction === "blocked" ? "BLOCKED!" : "MISSED!", "block");
       setMessage(strike.reaction === "blocked" ? "Shield ne roka! 💨 Wind se shield todo." : "Villain teleport kar gaya—shot miss!");
       playSound("lose");
       return;
     }
 
+    showPopup("boss", `-${BOSS_CONFIG.damagePerHit} HP`, "damage");
     const nextHealth = Math.max(0, bossHealthRef.current - BOSS_CONFIG.damagePerHit);
     bossHealthRef.current = nextHealth;
     setBossHealth(nextHealth);
@@ -318,6 +420,12 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
     if (nextHealth === 0 && !defeatedRef.current) {
       defeatedRef.current = true;
       setDefeated(true);
+      if (attackTimeoutRef.current !== undefined) {
+        window.clearTimeout(attackTimeoutRef.current);
+        attackTimeoutRef.current = undefined;
+      }
+      incomingRef.current = false;
+      setIncoming(false);
       setMessage("Villain haar gaya—cage tootne wali hai!");
       winTimeoutRef.current = window.setTimeout(onWin, BOSS_CONFIG.winPauseMs);
     }
@@ -359,11 +467,19 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
                   swipedRef.current = false;
                   touchStart.current = event.changedTouches[0]?.clientX ?? null;
                 }}
+                onTouchMove={(event) => {
+                  const start = touchStart.current;
+                  const end = event.changedTouches[0]?.clientX;
+                  if (start === null || end === undefined || Math.abs(end - start) < 18) return;
+                  swipedRef.current = true;
+                  touchStart.current = end;
+                  moveLane(end < start ? -1 : 1);
+                }}
                 onTouchEnd={(event) => {
                   const start = touchStart.current;
                   const end = event.changedTouches[0]?.clientX;
                   touchStart.current = null;
-                  if (start !== null && end !== undefined && Math.abs(end - start) > 28) {
+                  if (!swipedRef.current && start !== null && end !== undefined && Math.abs(end - start) >= 18) {
                     swipedRef.current = true;
                     moveLane(end < start ? -1 : 1);
                   }
@@ -410,9 +526,9 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
                 })}
               </div>
               <div className="boss-runup-controls">
-                <Button variant="outline" className="touch-control" aria-label="Move left" onClick={() => moveLane(-1)}><ArrowLeft /></Button>
+                <Button variant="outline" className="touch-control" aria-label="Move left" {...bindPress(() => moveLane(-1))}><ArrowLeft /></Button>
                 <span>Lane tap karo, swipe karo, ya ← → dabao</span>
-                <Button variant="outline" className="touch-control" aria-label="Move right" onClick={() => moveLane(1)}><ArrowRight /></Button>
+                <Button variant="outline" className="touch-control" aria-label="Move right" {...bindPress(() => moveLane(1))}><ArrowRight /></Button>
               </div>
             </>
           ) : (
@@ -449,30 +565,84 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
             {Array.from({ length: BOSS_CONFIG.lives }, (_, index) => <Heart key={index} aria-hidden="true" className={index < hearts ? "boss-heart-on" : "boss-heart-off"} />)}
             <span>{hearts} jaan baaki</span>
           </div>
-          <div className={`boss-arena boss-arena-${bossPosture}${bossEffect ? ` boss-effect-${bossEffect}` : ""}${incoming ? " boss-arena-under-attack" : ""}`} aria-label={`Villain is ${bossPosture}`}>
-            {incoming ? <span className={`boss-projectile${dodged ? " boss-projectile-dodged" : ""}`} aria-hidden="true">🔥</span> : null}
-            <div className="boss-fighter" aria-hidden="true">{defeated ? "💥" : "👹"}</div>
-            <span className="boss-mode-label">{defeated ? "DEFEATED" : bossPosture === "shield" ? "SHIELD UP" : bossPosture === "teleport" ? "TELEPORTING" : bossEffect === "ice" ? "FROZEN" : "OPEN"}</span>
-            <span className="boss-hero" aria-hidden="true">🦸</span>
+          <div
+            className={`boss-arena boss-arena-${bossPosture}${bossEffect ? ` boss-effect-${bossEffect}` : ""}${incoming ? " boss-arena-under-attack" : ""}${heroHurt ? " boss-arena-hurt" : ""}${defeated ? " boss-arena-defeated" : ""}`}
+            aria-label={`Villain is ${bossPosture}`}
+          >
+            <span className="boss-mode-label">
+              {defeated ? "DEFEATED" : bossPosture === "shield" ? "🛡️ SHIELD UP" : bossPosture === "teleport" ? "👻 TELEPORTING" : bossEffect === "ice" ? "❄️ FROZEN" : "🎯 OPEN"}
+            </span>
+
+            {incoming ? (
+              <span
+                className={`boss-projectile${dodged ? " boss-projectile-dodged" : ""}`}
+                style={{ animationDuration: `${BOSS_CONFIG.projectileWarningMs}ms` }}
+                aria-hidden="true"
+              >
+                🔥
+              </span>
+            ) : null}
+
+            {heroShot ? (
+              <span
+                key={heroShot.id}
+                className={`boss-hero-shot boss-hero-shot-${heroShot.outcome}`}
+                aria-hidden="true"
+              >
+                {elementIcon[heroShot.element]}
+              </span>
+            ) : null}
+
+            <div className={`boss-fighter${bossHurt ? ` boss-fighter-${bossHurt}` : ""}${incoming ? " boss-fighter-casting" : ""}`}>
+              <DemonLordArt defeated={defeated} frozen={bossEffect === "ice"} />
+              <span className="boss-fighter-tag">DEMON LORD</span>
+              {popup && popup.side === "boss" ? (
+                <span key={popup.id} className={`boss-popup boss-popup-${popup.tone}`} role="status">
+                  {popup.text}
+                </span>
+              ) : null}
+            </div>
+
+            <div
+              className={`boss-hero${heroShot ? " boss-hero-attack" : ""}${dodged && incoming ? " boss-hero-dodge" : ""}${heroHurt ? " boss-hero-hurt" : ""}${hearts === 0 ? " boss-hero-down" : ""}`}
+            >
+              <span aria-hidden="true">🦸</span>
+              <span className="boss-hero-tag">HERO</span>
+              {popup && popup.side === "hero" ? (
+                <span key={popup.id} className={`boss-popup boss-popup-${popup.tone}`} role="status">
+                  {popup.text}
+                </span>
+              ) : null}
+            </div>
           </div>
           <p className="boss-message" role="status">{message}</p>
           <div className="boss-weapon-controls" aria-label="Choose a stone to throw">
             {ELEMENTS.map((element) => {
               const Icon = element === "fire" ? Flame : element === "ice" ? Snowflake : Wind;
+              const isDisabled = inventory[element] <= 0 || defeated || hearts <= 0;
               return (
-                <Button key={element} variant="outline" className={`boss-weapon boss-weapon-${element}`} onClick={() => throwStone(element)} disabled={inventory[element] <= 0 || defeated || hearts <= 0}>
+                <Button key={element} variant="outline" className={`boss-weapon boss-weapon-${element}`} disabled={isDisabled} {...bindPress(() => throwStone(element), isDisabled)}>
                   <Icon aria-hidden="true" />
-                  <span>{elementLabel[element]}<small>{element === "fire" ? "burn" : element === "ice" ? "freeze" : "push"}</small></span>
+                  <span>{elementLabel[element]}<small>{element === "fire" ? "burn (-20)" : element === "ice" ? "freeze (-20)" : "breaks shield"}</small></span>
                   <strong>×{inventory[element]}</strong>
                 </Button>
               );
             })}
           </div>
           <div className="boss-fight-footer">
-            <span><Shield aria-hidden="true" /> Wind shield todta hai</span>
-            <Button className="boss-dodge-button" onClick={dodge} disabled={!incoming || dodged || defeated}>
+            <span><Shield aria-hidden="true" /> Fireball aaye toh DODGE ya Space dabao</span>
+            <Button className="boss-dodge-button" disabled={!incoming || dodged || defeated} {...bindPress(dodge, !incoming || dodged || defeated)}>
               <Shield aria-hidden="true" /> {dodged ? "DODGED!" : incoming ? "DODGE FIREBALL" : "WAIT FOR FIREBALL"}
             </Button>
+          </div>
+          <div className="boss-rules" aria-label="Boss fight rules">
+            <strong>FIGHT RULES</strong>
+            <ul>
+              <li><span>🔥 / 🧊</span> <b>OPEN</b> villain par <b>-20 HP</b> (Ice villain ko freeze karta hai).</li>
+              <li><span>💨 Wind</span> <b>SHIELD UP</b> todta hai aur <b>-20 HP</b> maarta hai.</li>
+              <li><span>👻 Teleport</span> Blink karte waqt stone mat pheko — shot miss hoga.</li>
+              <li><span>🛡️ Dodge</span> Villain ka <b>🔥 Fireball</b> aaye toh turant <b>DODGE / Space</b> dabao, warna <b>-1 ❤️</b>.</li>
+            </ul>
           </div>
         </div>
       )}

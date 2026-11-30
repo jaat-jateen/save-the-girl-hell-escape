@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { playSound } from "@/games/audio";
 import { canStepMaze, parseMazeLayout, type MazePoint } from "@/games/gameLogic";
 import type { GameProps } from "@/games/types";
+import { useInstantPress } from "@/games/useInstantPress";
 
 function getVisibleKeys(center: MazePoint, rows: number, cols: number, radius: number): string[] {
   const keys: string[] = [];
@@ -36,6 +37,7 @@ export default function GameMaze({ onWin, onLose }: GameProps) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
   const endTimeoutRef = useRef<number | undefined>(undefined);
+  const bindPress = useInstantPress();
 
   useEffect(() => () => {
     if (endTimeoutRef.current !== undefined) window.clearTimeout(endTimeoutRef.current);
@@ -199,14 +201,26 @@ export default function GameMaze({ onWin, onLose }: GameProps) {
           const touch = event.changedTouches[0];
           touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
         }}
+        onTouchMove={(event) => {
+          const start = touchStart.current;
+          const touch = event.changedTouches[0];
+          if (!start || !touch) return;
+          const deltaX = touch.clientX - start.x;
+          const deltaY = touch.clientY - start.y;
+          if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 18) return;
+          swipedRef.current = true;
+          touchStart.current = { x: touch.clientX, y: touch.clientY };
+          if (Math.abs(deltaX) > Math.abs(deltaY)) stepTo(0, deltaX < 0 ? -1 : 1);
+          else stepTo(deltaY < 0 ? -1 : 1, 0);
+        }}
         onTouchEnd={(event) => {
           const start = touchStart.current;
           const touch = event.changedTouches[0];
           touchStart.current = null;
-          if (!start || !touch) return;
+          if (swipedRef.current || !start || !touch) return;
           const deltaX = touch.clientX - start.x;
           const deltaY = touch.clientY - start.y;
-          if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) <= 24) return;
+          if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 18) return;
           swipedRef.current = true;
           if (Math.abs(deltaX) > Math.abs(deltaY)) stepTo(0, deltaX < 0 ? -1 : 1);
           else stepTo(deltaY < 0 ? -1 : 1, 0);
@@ -275,16 +289,16 @@ export default function GameMaze({ onWin, onLose }: GameProps) {
       <p className="maze-message" role="status">{message}</p>
 
       <div className="maze-dpad" aria-label="Maze direction controls">
-        <Button variant="outline" className="maze-dpad-up" aria-label="Move up" onClick={() => stepTo(-1, 0)}>
+        <Button variant="outline" className="maze-dpad-up" aria-label="Move up" {...bindPress(() => stepTo(-1, 0), won)}>
           <ArrowUp />
         </Button>
-        <Button variant="outline" className="maze-dpad-left" aria-label="Move left" onClick={() => stepTo(0, -1)}>
+        <Button variant="outline" className="maze-dpad-left" aria-label="Move left" {...bindPress(() => stepTo(0, -1), won)}>
           <ArrowLeft />
         </Button>
-        <Button variant="outline" className="maze-dpad-down" aria-label="Move down" onClick={() => stepTo(1, 0)}>
+        <Button variant="outline" className="maze-dpad-down" aria-label="Move down" {...bindPress(() => stepTo(1, 0), won)}>
           <ArrowDown />
         </Button>
-        <Button variant="outline" className="maze-dpad-right" aria-label="Move right" onClick={() => stepTo(0, 1)}>
+        <Button variant="outline" className="maze-dpad-right" aria-label="Move right" {...bindPress(() => stepTo(0, 1), won)}>
           <ArrowRight />
         </Button>
       </div>

@@ -68,7 +68,7 @@ export const MEMORY_STAGES = [
   { matchSize: 3, iconCount: 8, label: "TRIPLETS" },
   { matchSize: 4, iconCount: 6, label: "QUADS" },
 ] as const;
-export const MEMORY_CONFIG = { mismatchRevealMs: 800, matchPauseMs: 500 } as const;
+export const MEMORY_CONFIG = { mismatchRevealMs: 550, matchPauseMs: 220 } as const;
 
 export const MEMORY_ICONS = [
   { icon: "🔥", label: "HELLFIRE" },
@@ -86,6 +86,7 @@ export const MEMORY_ICONS = [
 ] as const;
 
 export const RIDDLE_COUNT = 3;
+export const RIDDLE_CONFIG = { wrongAnswerPauseMs: 5000 } as const;
 export const RIDDLES = [
   { question: "Main bina pair ke daudta, bina muh ke dahadta. Kaun?", choices: ["Aag", "Dhuaan", "Andhera", "Paani"], answer: 0, explanation: "Aag pairon ke bina phailti hai aur laptein dahadti hui dikhti hain—demon ka favourite drama!" },
   { question: "Jitna mujhe kaato, utna hi main bada hota jaaun. Kya hoon?", choices: ["Jungle", "Gaddha", "Rassi", "Raasta"], answer: 1, explanation: "Zameen khodkar gaddhe ko kaatoge toh woh aur gehra aur bada hota jayega." },
@@ -116,12 +117,13 @@ export const RIDDLES = [
 export const BULLET_CONFIG = {
   tickMs: 16,
   heartbeatMs: 660,
-  speedByLock: [0.036, 0.048, 0.058, 0.068],
+  speedByLock: [0.015, 0.019, 0.024, 0.028],
   hitWindowByLock: [2.2, 1.9, 1.6, 1.3],
   movingTargetFromLock: 2,
   targetWobble: 7,
-  shotResultDelayMs: 520,
-  winPauseMs: 850,
+  targetWobblePeriodMs: 520,
+  shotResultDelayMs: 300,
+  winPauseMs: 1300,
   retryMessageMs: 1500,
 } as const;
 
@@ -143,7 +145,7 @@ export const BOSS_CONFIG = {
   shieldPostureChance: 0.34,
   teleportPostureChance: 0.29,
   attackEveryMs: 3300,
-  projectileWarningMs: 1000,
+  projectileWarningMs: 1250,
   elementEffectMs: 1500,
   failPauseMs: 650,
   winPauseMs: 1000,

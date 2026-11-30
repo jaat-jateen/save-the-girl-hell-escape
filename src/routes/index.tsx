@@ -35,6 +35,9 @@ function Index() {
   const [currentLock, setCurrentLock] = useState<LockIndex>(0);
   const [gameAttempt, setGameAttempt] = useState(0);
   const [dialogue, setDialogue] = useState("");
+  const [devTunnelOpen, setDevTunnelOpen] = useState(false);
+  const [devMemoryStage, setDevMemoryStage] = useState(0);
+  const [devBossPhase, setDevBossPhase] = useState<"runup" | "fight">("runup");
   const nextLock = useMemo(() => getNextLockIndex(brokenLocks), [brokenLocks]);
   const hasProgress = brokenLocks.some(Boolean);
 
@@ -84,6 +87,8 @@ function Index() {
   const beginLock = (index: number) => {
     if (!canPlayLock(brokenLocks, index) || index >= LOCKS.length) return;
     playSound("click");
+    setDevMemoryStage(0);
+    setDevBossPhase("runup");
     setCurrentLock(index as LockIndex);
     setGameAttempt((attempt) => attempt + 1);
     setScreen("playing");
@@ -113,13 +118,28 @@ function Index() {
     setScreen("playing");
   }, []);
 
+  const devJumpToGame = (lockIndex: LockIndex, options?: { memoryStage?: number; bossPhase?: "runup" | "fight" }) => {
+    setDialogue("");
+    setDevMemoryStage(options?.memoryStage ?? 0);
+    setDevBossPhase(options?.bossPhase ?? "runup");
+    setCurrentLock(lockIndex);
+    setGameAttempt((attempt) => attempt + 1);
+    setScreen("playing");
+  };
+
+  const devJumpToBullet = (lockIndex: LockIndex) => {
+    setDialogue("");
+    setCurrentLock(lockIndex);
+    setScreen("bullet");
+  };
+
   const game = currentLock === 0
     ? <GameMaze key={`maze-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />
     : currentLock === 1
-      ? <GameMemory key={`memory-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />
+      ? <GameMemory key={`memory-${gameAttempt}-${devMemoryStage}`} initialStage={devMemoryStage} onWin={gameWon} onLose={gameLost} />
       : currentLock === 2
         ? <GameRiddle key={`riddle-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />
-        : <GameBoss key={`boss-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />;
+        : <GameBoss key={`boss-${gameAttempt}-${devBossPhase}`} initialPhase={devBossPhase} onWin={gameWon} onLose={gameLost} />;
 
   return (
     <main className="game-app">
@@ -250,6 +270,56 @@ function Index() {
           <div className="ending-ribbon"><span>4</span> LOCKS BROKEN <span>♥</span></div>
           <Button className="primary-action" onClick={startFresh}>Play again <ChevronRight /></Button>
         </section>
+      ) : null}
+
+      {import.meta.env.DEV ? (
+        <aside className="dev-tunnel" aria-label="Developer test tunnel">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="dev-tunnel-toggle"
+            onClick={() => setDevTunnelOpen((open) => !open)}
+          >
+            {devTunnelOpen ? "Close Dev Tunnel" : "Dev Tunnel"}
+          </Button>
+          {devTunnelOpen ? (
+            <div className="dev-tunnel-panel">
+              <div className="dev-tunnel-group">
+                <span>GAMES</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(0)}>1. Maze</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(2)}>3. Riddle</Button>
+              </div>
+              <div className="dev-tunnel-group">
+                <span>G2 PARTS</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(1, { memoryStage: 0 })}>2.1 Pairs</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(1, { memoryStage: 1 })}>2.2 Triplets</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(1, { memoryStage: 2 })}>2.3 Quads</Button>
+              </div>
+              <div className="dev-tunnel-group">
+                <span>G4 PARTS</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(3, { bossPhase: "runup" })}>4.1 Stones</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(3, { bossPhase: "fight" })}>4.2 Boss Fight</Button>
+              </div>
+              <div className="dev-tunnel-group">
+                <span>BULLET</span>
+                {([0, 1, 2, 3] as const).map((lockIdx) => (
+                  <Button key={lockIdx} type="button" variant="outline" size="sm" onClick={() => devJumpToBullet(lockIdx)}>
+                    L{lockIdx + 1} Shot
+                  </Button>
+                ))}
+              </div>
+              <div className="dev-tunnel-group">
+                <span>SCREENS</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("title"); }}>Title</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("hub"); }}>Hub</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("gameover"); }}>Game Over</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("ending"); }}>Ending</Button>
+                <Button type="button" variant="outline" size="sm" onClick={startFresh}>Reset 0/4</Button>
+              </div>
+            </div>
+          ) : null}
+        </aside>
       ) : null}
     </main>
   );
