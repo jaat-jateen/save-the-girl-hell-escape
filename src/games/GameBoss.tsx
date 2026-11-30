@@ -4,24 +4,51 @@ import { ArrowLeft, ArrowRight, Flame, Heart, Shield, Snowflake, Swords, Wind } 
 import { BOSS_CONFIG } from "@/config";
 import { Button } from "@/components/ui/button";
 import { playSound } from "@/games/audio";
-import { resolveBossStrike, type BossElement, type BossPosture } from "@/games/gameLogic";
+import {
+  createBossStonePlan,
+  resolveBossStrike,
+  type BossElement,
+  type BossPosture,
+  type BossStonePlanItem,
+} from "@/games/gameLogic";
 import type { GameProps } from "@/games/types";
 
 type BossPhase = "runup" | "review" | "fight";
 type Inventory = Record<BossElement, number>;
+type FallingStone = { id: number; element: BossElement; lane: number; y: number };
 
 const ELEMENTS: BossElement[] = ["fire", "ice", "wind"];
 const INITIAL_INVENTORY: Inventory = { fire: 0, ice: 0, wind: 0 };
 const elementIcon = { fire: "🔥", ice: "🧊", wind: "💨" } as const;
 const elementLabel = { fire: "Fireball", ice: "Ice", wind: "Wind" } as const;
 
+function splitCaughtStones(list: FallingStone[], activeLane: number) {
+  const remaining: FallingStone[] = [];
+  const caught: FallingStone[] = [];
+  for (const stone of list) {
+    if (stone.lane === activeLane && stone.y >= BOSS_CONFIG.catchMinY && stone.y <= BOSS_CONFIG.catchMaxY) {
+      caught.push(stone);
+    } else {
+      remaining.push(stone);
+    }
+  }
+  return { remaining, caught };
+}
+
 export default function GameBoss({ onWin, onLose }: GameProps) {
   const [phase, setPhase] = useState<BossPhase>("runup");
-  const [runupIndex, setRunupIndex] = useState(0);
-  const runupIndexRef = useRef(0);
+  const [resolvedCount, setResolvedCount] = useState(0);
+  const planRef = useRef<BossStonePlanItem[]>(createBossStonePlan());
+  const spawnedRef = useRef(0);
+  const resolvedRef = useRef(0);
+  const lastSpawnAtRef = useRef(0);
+  const nextStoneIdRef = useRef(0);
+  const stonesRef = useRef<FallingStone[]>([]);
+  const [stones, setStones] = useState<FallingStone[]>([]);
   const [lane, setLane] = useState(1);
   const laneRef = useRef(1);
   const touchStart = useRef<number | null>(null);
+  const swipedRef = useRef(false);
   const [inventory, setInventory] = useState<Inventory>(INITIAL_INVENTORY);
   const inventoryRef = useRef<Inventory>(INITIAL_INVENTORY);
   const [bossHealth, setBossHealth] = useState(BOSS_CONFIG.maxHealth);
@@ -39,19 +66,64 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   const dodgedRef = useRef(false);
   const [defeated, setDefeated] = useState(false);
   const defeatedRef = useRef(false);
-  const [message, setMessage] = useState("Taakat ke pathar ikattha karo!");
+  const [message, setMessage] = useState("Upar se aate hue pathar pakdo!");
   const attackTimeoutRef = useRef<number | undefined>(undefined);
   const effectTimeoutRef = useRef<number | undefined>(undefined);
   const loseTimeoutRef = useRef<number | undefined>(undefined);
   const winTimeoutRef = useRef<number | undefined>(undefined);
 
-  const moveLane = useCallback((direction: number) => {
-    if (phase !== "runup") return;
-    const nextLane = Math.max(0, Math.min(BOSS_CONFIG.laneCount - 1, laneRef.current + direction));
-    laneRef.current = nextLane;
-    setLane(nextLane);
-    playSound("step");
-  }, [phase]);
+  const applyCaughtStones = useCallback((caught: FallingStone[]) => {
+    if (caught.length === 0) return;
+    const nextInventory = { ...inventoryRef.current };
+    for (const stone of caught) {
+      nextInventory[stone.element] += 1;
+    }
+    inventoryRef.current = nextInventory;
+    setInventory(nextInventory);
+    resolvedRef.current += caught.length;
+    setResolvedCount(resolvedRef.current);
+    const last = caught[caught.length - 1]!;
+    setMessage(`${elementIcon[last.element]} ${elementLabel[last.element]} stone utha liya!`);
+    playSound("flip");
+  }, []);
+
+  const finishRunupIfDone = useCallback((remainingStones: FallingStone[]) => {
+    if (spawnedRef.current < BOSS_CONFIG.totalStones || remainingStones.length > 0) return;
+    setPhase("review");
+    const total = ELEMENTS.reduce((sum, element) => sum + inventoryRef.current[element], 0);
+    setMessage(
+      total >= BOSS_CONFIG.minimumStonesToFight
+        ? "Pathar tayyar hain—ab villain se bhido!"
+        : `Fight ke liye kam se kam ${BOSS_CONFIG.minimumStonesToFight} pathar chahiye.`,
+    );
+  }, []);
+
+  const selectLane = useCallback(
+    (targetLane: number) => {
+      if (phase !== "runup") return;
+      const nextLane = Math.max(0, Math.min(BOSS_CONFIG.laneCount - 1, targetLane));
+      if (nextLane !== laneRef.current) {
+        laneRef.current = nextLane;
+        setLane(nextLane);
+        playSound("step");
+      }
+      const { remaining, caught } = splitCaughtStones(stonesRef.current, nextLane);
+      if (caught.length > 0) {
+        stonesRef.current = remaining;
+        setStones(remaining);
+        applyCaughtStones(caught);
+        finishRunupIfDone(remaining);
+      }
+    },
+    [applyCaughtStones, finishRunupIfDone, phase],
+  );
+
+  const moveLane = useCallback(
+    (direction: number) => {
+      selectLane(laneRef.current + direction);
+    },
+    [selectLane],
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -71,31 +143,51 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   useEffect(() => {
     if (phase !== "runup") return;
     const timer = window.setInterval(() => {
-      const index = runupIndexRef.current;
-      if (index >= BOSS_CONFIG.totalStones) return;
-      const targetLane = index % BOSS_CONFIG.laneCount;
-      const element = ELEMENTS[index % ELEMENTS.length];
-      if (!element) return;
-      if (laneRef.current === targetLane) {
-        const nextInventory = { ...inventoryRef.current, [element]: inventoryRef.current[element] + 1 };
-        inventoryRef.current = nextInventory;
-        setInventory(nextInventory);
-        setMessage(`${elementIcon[element]} ${elementLabel[element]} stone mil gaya!`);
-        playSound("win");
-      } else {
-        setMessage("Stone chhoot gaya—agli lane pakdo!");
+      const now = performance.now();
+      const fallDelta = BOSS_CONFIG.stoneFallSpeedPerSec * (BOSS_CONFIG.runupTickMs / 1000);
+      let nextStones = stonesRef.current.map((stone) => ({ ...stone, y: stone.y + fallDelta }));
+
+      if (
+        spawnedRef.current < BOSS_CONFIG.totalStones &&
+        (lastSpawnAtRef.current === 0 || now - lastSpawnAtRef.current >= BOSS_CONFIG.runupSpawnMs)
+      ) {
+        const planned = planRef.current[spawnedRef.current];
+        if (planned) {
+          nextStones = [
+            ...nextStones,
+            {
+              id: nextStoneIdRef.current++,
+              element: planned.element,
+              lane: planned.lane,
+              y: BOSS_CONFIG.stoneStartY,
+            },
+          ];
+          spawnedRef.current += 1;
+          lastSpawnAtRef.current = now;
+        }
       }
-      const nextIndex = index + 1;
-      runupIndexRef.current = nextIndex;
-      setRunupIndex(nextIndex);
-      if (nextIndex >= BOSS_CONFIG.totalStones) {
-        setPhase("review");
-        const total = Object.values(inventoryRef.current).reduce((sum, count) => sum + count, 0);
-        setMessage(total >= 5 ? "Pathar tayyar hain—ab villain se bhido!" : "Fight ke liye kam se kam 5 pathar chahiye.");
+
+      const { remaining, caught } = splitCaughtStones(nextStones, laneRef.current);
+      if (caught.length > 0) applyCaughtStones(caught);
+
+      const stillFalling: FallingStone[] = [];
+      let missed = 0;
+      for (const stone of remaining) {
+        if (stone.y > BOSS_CONFIG.catchMaxY) missed += 1;
+        else stillFalling.push(stone);
       }
-    }, BOSS_CONFIG.runupStepMs);
+      if (missed > 0) {
+        resolvedRef.current += missed;
+        setResolvedCount(resolvedRef.current);
+        if (caught.length === 0) setMessage("Stone chhoot gaya—agli lane pakdo!");
+      }
+
+      stonesRef.current = stillFalling;
+      setStones(stillFalling);
+      finishRunupIfDone(stillFalling);
+    }, BOSS_CONFIG.runupTickMs);
     return () => window.clearInterval(timer);
-  }, [phase]);
+  }, [applyCaughtStones, finishRunupIfDone, phase]);
 
   useEffect(() => {
     if (phase !== "fight") return;
@@ -146,18 +238,22 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
   }, []);
 
   const collected = ELEMENTS.reduce((sum, element) => sum + inventory[element], 0);
-  const targetLane = runupIndex % BOSS_CONFIG.laneCount;
-  const targetElement = ELEMENTS[runupIndex % ELEMENTS.length] ?? "fire";
-  const runupPercent = Math.min(100, (runupIndex / BOSS_CONFIG.totalStones) * 100);
+  const leadStone = stones[0];
+  const runupPercent = Math.min(100, (resolvedCount / BOSS_CONFIG.totalStones) * 100);
 
   const retryRunup = () => {
     inventoryRef.current = INITIAL_INVENTORY;
-    runupIndexRef.current = 0;
+    planRef.current = createBossStonePlan();
+    spawnedRef.current = 0;
+    resolvedRef.current = 0;
+    lastSpawnAtRef.current = 0;
+    stonesRef.current = [];
     laneRef.current = 1;
     setInventory(INITIAL_INVENTORY);
-    setRunupIndex(0);
+    setResolvedCount(0);
+    setStones([]);
     setLane(1);
-    setMessage("Taakat ke pathar ikattha karo!");
+    setMessage("Upar se aate hue pathar pakdo!");
     setPhase("runup");
   };
 
@@ -242,37 +338,80 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
           <div className="boss-runup-heading">
             <div>
               <span className="eyebrow">PHASE 01 · COLLECT YOUR STONES</span>
-              <h3>{phase === "runup" ? "Demon ki taraf daudo" : "Pathar taiyaar hain"}</h3>
+              <h3>{phase === "runup" ? "Upar se pathar pakdo" : "Pathar taiyaar hain"}</h3>
             </div>
-            <strong>{runupIndex}<span> / {BOSS_CONFIG.totalStones}</span></strong>
+            <strong>{collected}<span> / {BOSS_CONFIG.totalStones}</span></strong>
           </div>
-          <div className="boss-runup-progress" role="progressbar" aria-label="Collected stone run-up" aria-valuemin={0} aria-valuemax={BOSS_CONFIG.totalStones} aria-valuenow={runupIndex}>
+          <div className="boss-runup-progress" role="progressbar" aria-label="Collected stone run-up" aria-valuemin={0} aria-valuemax={BOSS_CONFIG.totalStones} aria-valuenow={resolvedCount}>
             <span style={{ width: `${runupPercent}%` }} />
           </div>
           {phase === "runup" ? (
             <>
-              <p className="boss-runup-prompt">{elementIcon[targetElement]} {elementLabel[targetElement]} stone · LANE {targetLane + 1}</p>
+              <p className="boss-runup-prompt">
+                {leadStone
+                  ? `${elementIcon[leadStone.element]} ${elementLabel[leadStone.element]} stone · LANE ${leadStone.lane + 1}`
+                  : message}
+              </p>
               <div
                 className="boss-runup-track"
                 aria-label="Three lanes on the run to the villain"
-                onTouchStart={(event) => { touchStart.current = event.changedTouches[0]?.clientX ?? null; }}
+                onTouchStart={(event) => {
+                  swipedRef.current = false;
+                  touchStart.current = event.changedTouches[0]?.clientX ?? null;
+                }}
                 onTouchEnd={(event) => {
                   const start = touchStart.current;
                   const end = event.changedTouches[0]?.clientX;
                   touchStart.current = null;
-                  if (start !== null && end !== undefined && Math.abs(end - start) > 28) moveLane(end < start ? -1 : 1);
+                  if (start !== null && end !== undefined && Math.abs(end - start) > 28) {
+                    swipedRef.current = true;
+                    moveLane(end < start ? -1 : 1);
+                  }
                 }}
               >
-                {[0, 1, 2].map((laneIndex) => (
-                  <div key={laneIndex} className={`boss-runup-lane${laneIndex === targetLane ? " boss-runup-lane-target" : ""}`}>
-                    {laneIndex === targetLane ? <span className="boss-runup-stone">{elementIcon[targetElement]}</span> : null}
-                    {laneIndex === lane ? <span className="boss-runup-hero">🏃</span> : null}
-                  </div>
-                ))}
+                {[0, 1, 2].map((laneIndex) => {
+                  const laneStones = stones.filter((stone) => stone.lane === laneIndex);
+                  const isTarget = leadStone?.lane === laneIndex;
+                  const isActive = lane === laneIndex;
+                  return (
+                    <div
+                      key={laneIndex}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Lane ${laneIndex + 1}`}
+                      onClick={() => {
+                        if (swipedRef.current) {
+                          swipedRef.current = false;
+                          return;
+                        }
+                        selectLane(laneIndex);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          selectLane(laneIndex);
+                        }
+                      }}
+                      className={`boss-runup-lane${isTarget ? " boss-runup-lane-target" : ""}${isActive ? " boss-runup-lane-active" : ""}`}
+                    >
+                      {laneStones.map((stone) => (
+                        <span
+                          key={stone.id}
+                          className="boss-runup-stone"
+                          style={{ top: `${stone.y}%` }}
+                          aria-hidden="true"
+                        >
+                          {elementIcon[stone.element]}
+                        </span>
+                      ))}
+                      {isActive ? <span className="boss-runup-hero">🏃</span> : null}
+                    </div>
+                  );
+                })}
               </div>
               <div className="boss-runup-controls">
                 <Button variant="outline" className="touch-control" aria-label="Move left" onClick={() => moveLane(-1)}><ArrowLeft /></Button>
-                <span>Swipe ya ← → se lane badlo</span>
+                <span>Lane tap karo, swipe karo, ya ← → dabao</span>
                 <Button variant="outline" className="touch-control" aria-label="Move right" onClick={() => moveLane(1)}><ArrowRight /></Button>
               </div>
             </>
@@ -289,9 +428,12 @@ export default function GameBoss({ onWin, onLose }: GameProps) {
             </>
           )}
           {phase === "runup" ? (
-            <div className="boss-stone-counts boss-stone-counts-compact" aria-live="polite">
-              {ELEMENTS.map((element) => <span key={element}>{elementIcon[element]} {inventory[element]}</span>)}
-            </div>
+            <>
+              <div className="boss-stone-counts boss-stone-counts-compact" aria-live="polite">
+                {ELEMENTS.map((element) => <span key={element}>{elementIcon[element]} {inventory[element]}</span>)}
+              </div>
+              <p className="boss-message" role="status">{message}</p>
+            </>
           ) : null}
         </div>
       ) : (

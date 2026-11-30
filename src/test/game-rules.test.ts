@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BOSS_CONFIG, BULLET_CONFIG, LOCKS, MEMORY_STAGES, RIDDLE_COUNT, RIDDLES } from "@/config";
-import { canPlayLock, createMemoryDeck, didBulletHit, getNextLockIndex, getRiddleRound, resolveBossStrike } from "@/games/gameLogic";
+import { canPlayLock, createBossStonePlan, createMemoryDeck, didBulletHit, getNextLockIndex, getRiddleRound, resolveBossStrike } from "@/games/gameLogic";
 
 describe("Save the Girl rules", () => {
   it("keeps lock challenges in strict order", () => {
@@ -41,6 +41,25 @@ describe("Save the Girl rules", () => {
     expect(BOSS_CONFIG.damagePerHit).toBe(20);
     expect(BOSS_CONFIG.minimumStonesToFight).toBe(5);
     expect(BOSS_CONFIG.maxHealth / BOSS_CONFIG.damagePerHit).toBe(5);
+  });
+
+  it("creates a balanced 30-stone drop plan with smooth single-lane steps", () => {
+    const plan = createBossStonePlan(BOSS_CONFIG.totalStones, BOSS_CONFIG.laneCount, () => 0.42);
+    expect(plan).toHaveLength(BOSS_CONFIG.totalStones);
+    const counts = { fire: 0, ice: 0, wind: 0 };
+    plan.forEach((stone, index) => {
+      counts[stone.element] += 1;
+      expect(stone.lane).toBeGreaterThanOrEqual(0);
+      expect(stone.lane).toBeLessThan(BOSS_CONFIG.laneCount);
+      if (index > 0) {
+        expect(Math.abs(stone.lane - plan[index - 1]!.lane)).toBeLessThanOrEqual(1);
+      }
+    });
+    expect(counts).toEqual({
+      fire: BOSS_CONFIG.stonesPerElement,
+      ice: BOSS_CONFIG.stonesPerElement,
+      wind: BOSS_CONFIG.stonesPerElement,
+    });
   });
 
   it("lets wind break the shield while fire and ice need an opening", () => {

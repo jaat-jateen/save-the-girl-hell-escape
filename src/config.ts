@@ -1,6 +1,7 @@
 export const SAVE_KEY = "save-the-girl-progress-v1";
 
-export const GAME_TAUNT = "ghee kkhatam ho gya kyya?";
+export const GAME_TAUNT = "Ghee Khatam!";
+export const GAME_TAUNT_SUB = "(Aaukaat nhi hai toh aate kyu ho ?)";
 export const BULLET_MISS_MODE: "retry" | "restart_game" = "retry";
 
 export const LOCKS = [
@@ -106,7 +107,12 @@ export const BOSS_CONFIG = {
   totalStones: 30,
   stonesPerElement: 10,
   laneCount: 3,
-  runupStepMs: 720,
+  runupTickMs: 40,
+  runupSpawnMs: 850,
+  stoneStartY: 6,
+  stoneFallSpeedPerSec: 44,
+  catchMinY: 72,
+  catchMaxY: 96,
   maxHealth: 100 as number,
   damagePerHit: 20,
   lives: 3 as number,
