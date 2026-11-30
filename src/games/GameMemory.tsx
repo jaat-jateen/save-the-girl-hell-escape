@@ -90,7 +90,7 @@ export default function GameMemory({ onWin, onLose: _onLose }: GameProps) {
                   <span className="memory-emoji">{card.icon}</span>
                   <span className="memory-label">{card.label}</span>
                 </span>
-              ) : <span className="memory-back">JATEEN<br />HELL</span>}
+              ) : <span className="memory-back">HELL<br />ESCAPE</span>}
             </Button>
           );
         })}

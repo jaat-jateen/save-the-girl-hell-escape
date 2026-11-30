@@ -204,47 +204,40 @@
 .game-shell { padding: 25px; border: 1px solid var(--border); border-top: 3px solid var(--lava); background: color-mix(in oklab, var(--card) 92%, var(--background)); box-shadow: 0 16px 50px color-mix(in oklab, var(--background) 56%, transparent); }
 .game-topline { align-items: center; }
 .game-heading { font-size: clamp(2rem, 7vw, 2.75rem); }
-.runner-distance { display: flex; align-items: baseline; gap: 4px; color: var(--muted-foreground); font-size: 0.7rem; white-space: nowrap; }
-.runner-distance strong { color: var(--lava); font-family: var(--font-display); font-size: 2rem; }
-.runner-progress { height: 6px; margin: 17px 0 13px; overflow: hidden; background: var(--muted); }
-.runner-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--hell-red), var(--lava), var(--ember)); transition: width 100ms linear; }
-.runner-stage { position: relative; height: min(56vh, 390px); min-height: 300px; overflow: hidden; border: 1px solid color-mix(in oklab, var(--hell-red) 53%, var(--border)); background: repeating-linear-gradient(180deg, transparent 0 35px, color-mix(in oklab, var(--ember) 3%, transparent) 36px 37px), linear-gradient(180deg, color-mix(in oklab, var(--hell-red) 19%, var(--background)), var(--background)); }
-.runner-stage { touch-action: none; }
-.runner-lane { position: absolute; inset-block: 0; width: 33.333%; border-right: 1px solid color-mix(in oklab, var(--ember) 17%, transparent); }
-.runner-lane:nth-child(2) { left: 33.333%; }
-.runner-lane:nth-child(3) { left: 66.666%; border-right: 0; }
-.runner-lane-warning { background: color-mix(in oklab, var(--hell-red) 18%, transparent); animation: warning-flash 340ms steps(2, jump-none) infinite; }
-.runner-demon { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); font-size: 32px; filter: drop-shadow(0 0 8px var(--hell-red)); }
-.runner-hazard { position: absolute; z-index: 1; display: grid; width: 34px; height: 34px; place-items: center; transform: translate(-50%, -50%); color: var(--lava); filter: drop-shadow(0 0 7px color-mix(in oklab, var(--lava) 70%, transparent)); }
-.runner-hazard svg { width: 28px; height: 28px; }
-.runner-hazard-fire { color: var(--ember); animation: flame-dance 450ms ease-in-out infinite alternate; }
-.runner-player { position: absolute; bottom: 12%; z-index: 2; display: flex; width: 72px; height: 52px; flex-direction: column; align-items: center; justify-content: center; transform: translateX(-50%); border: 1px solid var(--lava); background: color-mix(in oklab, var(--hell-red) 42%, var(--card)); color: var(--foreground); transition: left 100ms ease-out; box-shadow: 0 0 16px color-mix(in oklab, var(--lava) 34%, transparent); }
-.runner-player svg { width: 23px; height: 23px; }
-.runner-player span { font-size: 0.53rem; font-weight: 900; }
-.runner-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-.runner-controls p { margin: 0; color: var(--muted-foreground); font-size: 0.75rem; text-align: center; }
-.runner-controls p span { color: var(--lava); font-weight: 900; }
+.maze-progress { height: 6px; margin: 17px 0 13px; overflow: hidden; background: var(--muted); }
+.maze-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--hell-red), var(--lava), var(--ember)); transition: width 160ms linear; }
 .touch-control { width: 58px; height: 52px; border-color: var(--border); color: var(--foreground); }
-.runner-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; margin: 8px 0 12px; color: var(--muted-foreground); font-size: 0.62rem; font-weight: 900; }
-.runner-status span { display: inline-flex; align-items: center; gap: 5px; }
-.runner-status svg { width: 14px; height: 14px; color: var(--lava); }
-.runner-status strong { color: var(--foreground); }
-.runner-shield-ready svg, .runner-shield-ready strong { color: var(--success); }
-.runner-dash-ready, .runner-dash-ready svg { color: var(--gold); }
-.runner-hazard { font-size: 1.35rem; }
-.runner-hazard-spikes, .runner-hazard-blade { animation: hazard-bob 500ms ease-in-out infinite alternate; }
-.runner-hazard-orb { animation: orb-pulse 800ms ease-in-out infinite alternate; }
-.runner-hazard-shield { filter: drop-shadow(0 0 8px color-mix(in oklab, var(--success) 70%, transparent)); }
-.runner-player-jump { bottom: 23%; transform: translateX(-50%) translateY(-27px); }
-.runner-player-slide { height: 38px; transform: translateX(-50%) scaleY(0.78); }
-.runner-player-dashing { border-color: var(--gold); box-shadow: 0 0 24px color-mix(in oklab, var(--gold) 58%, transparent); }
-.runner-lane-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
-.runner-lane-controls p { margin: 0; color: var(--muted-foreground); font-size: 0.7rem; text-align: center; }
-.runner-lane-controls p span { color: var(--lava); font-weight: 900; }
-.runner-action-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
-.runner-action-button { display: flex; min-width: 0; min-height: 48px; align-items: center; justify-content: center; gap: 6px; padding-inline: 8px; font-weight: 900; }
-.runner-action-button svg { width: 17px; height: 17px; flex: none; }
-.runner-dash-button { border-color: var(--gold); color: var(--gold); }
+
+.maze-timer { display: inline-flex; align-items: center; gap: 5px; }
+.maze-timer svg { width: 14px; height: 14px; }
+.maze-timer-low { border-color: var(--hell-red); color: var(--hell-red); animation: warning-flash 600ms steps(2, jump-none) infinite; }
+.maze-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 12px; font-size: 0.7rem; font-weight: 900; }
+.maze-cp-count { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
+.maze-cp-count svg { width: 14px; height: 14px; color: var(--gold); }
+.maze-cp-count strong { color: var(--gold); }
+.maze-hearts { display: inline-flex; align-items: center; gap: 4px; }
+.maze-hearts svg { width: 16px; height: 16px; }
+.maze-board { display: grid; gap: 3px; width: 100%; padding: 8px; border: 1px solid color-mix(in oklab, var(--hell-red) 53%, var(--border)); background: color-mix(in oklab, var(--background) 85%, var(--hell-red)); touch-action: none; }
+.maze-cell { display: grid; aspect-ratio: 1; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 3px; background: color-mix(in oklab, var(--card) 92%, var(--background)); color: var(--foreground); font-size: clamp(0.66rem, 2.2vw, 0.95rem); font-weight: 900; line-height: 1; transition: background 120ms ease, border-color 120ms ease; }
+.maze-cell:disabled { cursor: default; }
+.maze-cell-wall { border-color: color-mix(in oklab, var(--hell-red) 28%, var(--border)); background: linear-gradient(145deg, color-mix(in oklab, var(--hell-red) 22%, var(--card)), color-mix(in oklab, var(--background) 92%, var(--hell-red))); }
+.maze-cell-fog { border-color: transparent; background: color-mix(in oklab, var(--background) 96%, #000); color: transparent; }
+.maze-cell-seen:not(.maze-cell-wall) { background: color-mix(in oklab, var(--card) 58%, var(--background)); opacity: 0.65; }
+.maze-cell-lit:not(.maze-cell-wall) { border-color: color-mix(in oklab, var(--lava) 22%, transparent); background: color-mix(in oklab, var(--card) 94%, var(--lava)); }
+.maze-cell-exit-hint { border-color: color-mix(in oklab, var(--gold) 45%, transparent); background: color-mix(in oklab, var(--gold) 10%, var(--card)); }
+.maze-cell-checkpoint { color: var(--gold); }
+.maze-cell-cp-done { border-color: color-mix(in oklab, var(--success) 55%, transparent); background: color-mix(in oklab, var(--success) 16%, var(--card)); color: var(--success); }
+.maze-cell-trap { color: var(--hell-red); }
+.maze-cell-step { cursor: pointer; border-color: color-mix(in oklab, var(--ember) 45%, transparent); }
+.maze-cell-player { border-color: var(--lava); background: color-mix(in oklab, var(--hell-red) 45%, var(--card)); box-shadow: 0 0 12px color-mix(in oklab, var(--lava) 45%, transparent); }
+.maze-message { min-height: 22px; margin: 11px 0 10px; color: var(--gold); font-size: 0.78rem; font-weight: 800; text-align: center; }
+.maze-dpad { display: grid; width: 176px; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-inline: auto; }
+.maze-dpad button { height: 46px; padding: 0; border-color: var(--border); color: var(--foreground); }
+.maze-dpad-up { grid-column: 2; grid-row: 1; }
+.maze-dpad-left { grid-column: 1; grid-row: 2; }
+.maze-dpad-down { grid-column: 2; grid-row: 2; }
+.maze-dpad-right { grid-column: 3; grid-row: 2; }
+.maze-hint { margin: 9px 0 0; color: var(--muted-foreground); font-size: 0.68rem; text-align: center; }
 
 .stage-badge { flex: none; padding: 7px 9px; border: 1px solid var(--border); color: var(--gold); font-size: 0.63rem; font-weight: 900; }
 .memory-stage-row { display: flex; justify-content: space-between; gap: 8px; margin: 20px 0 10px; color: var(--muted-foreground); font-size: 0.64rem; font-weight: 900; }
@@ -358,7 +351,7 @@
 .bullet-target, .bullet-crosshair { position: absolute; top: 50%; display: grid; place-items: center; transform: translate(-50%, -50%); }
 .bullet-target { z-index: 1; width: 47px; height: 52px; color: var(--lava); filter: drop-shadow(0 0 13px color-mix(in oklab, var(--hell-red) 75%, transparent)); transition: left 70ms linear; }
 .bullet-target svg { width: 38px; height: 38px; }
-.bullet-crosshair { z-index: 2; width: 46px; height: 46px; color: var(--ember); transition: left 24ms linear; filter: drop-shadow(0 0 8px color-mix(in oklab, var(--ember) 60%, transparent)); }
+.bullet-crosshair { z-index: 2; width: 46px; height: 46px; color: var(--ember); transition: left 16ms linear; filter: drop-shadow(0 0 8px color-mix(in oklab, var(--ember) 60%, transparent)); }
 .bullet-crosshair svg { width: 38px; height: 38px; stroke-width: 1.4; }
 .bullet-stage-broken .bullet-target { color: var(--success); animation: lock-break 700ms ease-out forwards; }
 .lock-shards { font-size: 45px; }
@@ -396,9 +389,6 @@
 @keyframes cage-pulse { 0%, 100% { box-shadow: 0 0 22px color-mix(in oklab, var(--hell-red) 24%, transparent), inset 0 0 24px color-mix(in oklab, var(--lava) 10%, transparent); } 50% { box-shadow: 0 0 33px color-mix(in oklab, var(--hell-red) 38%, transparent), inset 0 0 30px color-mix(in oklab, var(--lava) 16%, transparent); } }
 @keyframes lock-glow { 0%, 100% { box-shadow: inset 0 0 16px color-mix(in oklab, var(--hell-red) 14%, transparent), 0 0 12px color-mix(in oklab, var(--lava) 14%, transparent); } 50% { box-shadow: inset 0 0 20px color-mix(in oklab, var(--hell-red) 25%, transparent), 0 0 20px color-mix(in oklab, var(--lava) 28%, transparent); } }
 @keyframes warning-flash { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
-@keyframes hazard-bob { from { transform: translate(-50%, -50%) rotate(-8deg); } to { transform: translate(-50%, -58%) rotate(8deg); } }
-@keyframes orb-pulse { from { transform: translate(-50%, -50%) scale(0.86); } to { transform: translate(-50%, -50%) scale(1.15); } }
-@keyframes stone-drop { from { transform: translate(-50%, -4px); } to { transform: translate(-50%, 5px); } }
 @keyframes boss-teleport { from { opacity: 1; filter: blur(0); } to { opacity: 0.28; filter: blur(6px); } }
 @keyframes boss-burn { from { filter: drop-shadow(0 0 12px var(--lava)); } to { filter: drop-shadow(0 0 24px var(--ember)); } }
 @keyframes boss-push { from { transform: translate(-50%, -50%); } to { transform: translate(-25%, -50%); } }
@@ -407,13 +397,6 @@
 @keyframes lock-break { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 55% { transform: translate(-50%, -62%) scale(1.7) rotate(25deg); opacity: 1; } 100% { transform: translate(-50%, -85%) scale(0.2) rotate(90deg); opacity: 0; } }
 @keyframes girl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes confetti-fall { 0% { transform: translateY(-15vh) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(110vh) rotate(500deg); opacity: 0; } }
-
-.dev-tunnel { position: fixed; right: 12px; bottom: 12px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 24px); }
-.dev-tunnel-toggle { border-color: var(--gold); background: color-mix(in oklab, var(--card) 94%, var(--background)); color: var(--gold); font-size: 0.72rem; font-weight: 900; box-shadow: 0 6px 20px color-mix(in oklab, var(--background) 80%, transparent); }
-.dev-tunnel-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--gold); border-radius: 6px; background: color-mix(in oklab, var(--card) 96%, var(--background)); box-shadow: 0 12px 32px color-mix(in oklab, var(--background) 85%, transparent); }
-.dev-tunnel-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.dev-tunnel-group > span { min-width: 58px; color: var(--lava); font-size: 0.62rem; font-weight: 900; }
-.dev-tunnel-group button { height: 30px; padding: 0 9px; font-size: 0.7rem; }
 
 @media (max-width: 600px) {
   .game-app { align-items: flex-start; padding: 20px 14px; }
@@ -434,12 +417,9 @@
   .order-note { flex-wrap: wrap; gap: 6px; font-size: 0.64rem; }
   .order-note i { width: 100%; margin: 2px 0 0; text-align: center; }
   .game-shell { padding: 17px 13px; }
-  .runner-stage { min-height: 260px; height: 36vh; }
-  .runner-controls p { max-width: 135px; font-size: 0.66rem; }
-  .runner-status { gap: 7px; font-size: 0.56rem; }
-  .runner-action-controls { gap: 5px; }
-  .runner-action-button { min-height: 44px; gap: 4px; font-size: 0.76rem; }
-  .runner-lane-controls p { max-width: 150px; font-size: 0.64rem; }
+  .maze-board { gap: 2px; padding: 5px; }
+  .maze-dpad { width: 158px; gap: 5px; }
+  .maze-dpad button { height: 42px; }
   .memory-card { height: 69px; }
   .memory-grid { gap: 5px; }
   .memory-emoji { font-size: 1.08rem; }

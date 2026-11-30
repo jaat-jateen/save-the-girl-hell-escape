@@ -5,7 +5,7 @@ export const GAME_TAUNT_SUB = "(Aaukaat nhi hai toh aate kyu ho ?)";
 export const BULLET_MISS_MODE: "retry" | "restart_game" = "retry";
 
 export const LOCKS = [
-  { name: "The Ashen Gate", game: "Runner", icon: "🏃" },
+  { name: "The Ashen Maze", game: "Hell Maze", icon: "🧭" },
   { name: "The Memory Seal", game: "Memory Flip", icon: "🃏" },
   { name: "The Riddle Seal", game: "Hell Riddles", icon: "🧩" },
   { name: "The Demon Lord", game: "Boss Fight", icon: "👹" },
@@ -39,6 +39,27 @@ export const RUNNER_CONFIG = {
   shieldChance: 0.06,
   spikeChance: 0.22,
   bladeChance: 0.22,
+} as const;
+
+export const MAZE_CONFIG = {
+  totalCuts: 8,
+  lives: 3,
+  timeLimitSec: 75,
+  visibilityRadius: 2,
+  winPauseMs: 550,
+  failPauseMs: 550,
+  layout: [
+    "#############",
+    "#....4..###E#",
+    "#3.T#T#5.T#.#",
+    "#.#####.###.#",
+    "#..2.T#.#T.8#",
+    "###.###.###.#",
+    "###.#T.6..#.#",
+    "###.#####.#.#",
+    "#S.1.T#T.7..#",
+    "#############",
+  ],
 } as const;
 
 export const MEMORY_STAGES = [
@@ -92,9 +113,9 @@ export const RIDDLES = [
 ] as const;
 
 export const BULLET_CONFIG = {
-  tickMs: 24,
+  tickMs: 16,
   heartbeatMs: 660,
-  speedByLock: [0.0014, 0.002, 0.0027, 0.0035],
+  speedByLock: [0.036, 0.048, 0.058, 0.068],
   hitWindowByLock: [2.2, 1.9, 1.6, 1.3],
   movingTargetFromLock: 2,
   targetWobble: 7,

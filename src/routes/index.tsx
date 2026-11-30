@@ -6,9 +6,9 @@ import { GAME_TAUNT, GAME_TAUNT_SUB, GIRL_LINES, LOCKS, SAVE_KEY } from "@/confi
 import { Button } from "@/components/ui/button";
 import BulletMoment from "@/games/BulletMoment";
 import GameBoss from "@/games/GameBoss";
+import GameMaze from "@/games/GameMaze";
 import GameMemory from "@/games/GameMemory";
 import GameRiddle from "@/games/GameRiddle";
-import GameRunner from "@/games/GameRunner";
 import { canPlayLock, getNextLockIndex, type LockIndex } from "@/games/gameLogic";
 import { playSound } from "@/games/audio";
 
@@ -17,9 +17,9 @@ type Screen = "title" | "hub" | "playing" | "bullet" | "gameover" | "ending";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Save the Girl — A Jateen Hell Production" },
+      { title: "Save the Girl — Hell Escape" },
       { name: "description", content: "Break four hellish locks, beat four trials, and bring her home in Save the Girl." },
-      { property: "og:title", content: "Save the Girl — A Jateen Hell Production" },
+      { property: "og:title", content: "Save the Girl — Hell Escape" },
       { property: "og:description", content: "Four locks. Four trials. One chance to save her." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -35,7 +35,6 @@ function Index() {
   const [currentLock, setCurrentLock] = useState<LockIndex>(0);
   const [gameAttempt, setGameAttempt] = useState(0);
   const [dialogue, setDialogue] = useState("");
-  const [devTunnelOpen, setDevTunnelOpen] = useState(false);
   const nextLock = useMemo(() => getNextLockIndex(brokenLocks), [brokenLocks]);
   const hasProgress = brokenLocks.some(Boolean);
 
@@ -114,21 +113,8 @@ function Index() {
     setScreen("playing");
   }, []);
 
-  const devJumpToGame = (lockIndex: LockIndex) => {
-    setDialogue("");
-    setCurrentLock(lockIndex);
-    setGameAttempt((attempt) => attempt + 1);
-    setScreen("playing");
-  };
-
-  const devJumpToBullet = (lockIndex: LockIndex) => {
-    setDialogue("");
-    setCurrentLock(lockIndex);
-    setScreen("bullet");
-  };
-
   const game = currentLock === 0
-    ? <GameRunner key={`runner-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />
+    ? <GameMaze key={`maze-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />
     : currentLock === 1
       ? <GameMemory key={`memory-${gameAttempt}`} onWin={gameWon} onLose={gameLost} />
       : currentLock === 2
@@ -144,7 +130,7 @@ function Index() {
       </div>
       {screen === "title" ? (
         <section className="title-screen screen-width">
-          <p className="production-mark"><Sparkles aria-hidden="true" /> A JATEEN HELL PRODUCTION</p>
+          <p className="production-mark"><Sparkles aria-hidden="true" /> HELL ESCAPE EDITION</p>
           <div className="title-art" aria-hidden="true">
             <div className="title-smoke" />
             <div className="title-cage">
@@ -264,47 +250,6 @@ function Index() {
           <div className="ending-ribbon"><span>4</span> LOCKS BROKEN <span>♥</span></div>
           <Button className="primary-action" onClick={startFresh}>Play again <ChevronRight /></Button>
         </section>
-      ) : null}
-
-      {import.meta.env.DEV ? (
-        <aside className="dev-tunnel" aria-label="Developer test tunnel">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="dev-tunnel-toggle"
-            onClick={() => setDevTunnelOpen((open) => !open)}
-          >
-            {devTunnelOpen ? "Close Dev Tunnel" : "Dev Tunnel"}
-          </Button>
-          {devTunnelOpen ? (
-            <div className="dev-tunnel-panel">
-              <div className="dev-tunnel-group">
-                <span>GAMES</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(0)}>1. Runner</Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(1)}>2. Memory</Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(2)}>3. Riddle</Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => devJumpToGame(3)}>4. Boss</Button>
-              </div>
-              <div className="dev-tunnel-group">
-                <span>BULLET</span>
-                {([0, 1, 2, 3] as const).map((lockIdx) => (
-                  <Button key={lockIdx} type="button" variant="outline" size="sm" onClick={() => devJumpToBullet(lockIdx)}>
-                    L{lockIdx + 1} Shot
-                  </Button>
-                ))}
-              </div>
-              <div className="dev-tunnel-group">
-                <span>SCREENS</span>
-                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("title"); }}>Title</Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("hub"); }}>Hub</Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("gameover"); }}>Game Over</Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => { setDialogue(""); setScreen("ending"); }}>Ending</Button>
-                <Button type="button" variant="outline" size="sm" onClick={startFresh}>Reset 0/4</Button>
-              </div>
-            </div>
-          ) : null}
-        </aside>
       ) : null}
     </main>
   );

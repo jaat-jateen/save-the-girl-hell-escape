@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { BOSS_CONFIG, BULLET_CONFIG, LOCKS, MEMORY_STAGES, RIDDLE_COUNT, RIDDLES } from "@/config";
-import { canPlayLock, createBossStonePlan, createMemoryDeck, didBulletHit, getNextLockIndex, getRiddleRound, resolveBossStrike } from "@/games/gameLogic";
+import { BOSS_CONFIG, BULLET_CONFIG, LOCKS, MAZE_CONFIG, MEMORY_STAGES, RIDDLE_COUNT, RIDDLES } from "@/config";
+import { canPlayLock, createBossStonePlan, createMemoryDeck, didBulletHit, findSafeMazePath, getNextLockIndex, getRiddleRound, parseMazeLayout, resolveBossStrike } from "@/games/gameLogic";
 
 describe("Save the Girl rules", () => {
   it("keeps lock challenges in strict order", () => {
@@ -60,6 +60,20 @@ describe("Save the Girl rules", () => {
       ice: BOSS_CONFIG.stonesPerElement,
       wind: BOSS_CONFIG.stonesPerElement,
     });
+  });
+
+  it("connects start through all 8 maze checkpoints to the exit without traps", () => {
+    const maze = parseMazeLayout(MAZE_CONFIG.layout);
+    const waypoints = [
+      maze.start,
+      ...Array.from({ length: MAZE_CONFIG.totalCuts }, (_, index) => maze.checkpoints[index + 1]!),
+      maze.exit,
+    ];
+    expect(Object.keys(maze.checkpoints)).toHaveLength(MAZE_CONFIG.totalCuts);
+    for (let index = 0; index < waypoints.length - 1; index += 1) {
+      const segment = findSafeMazePath(maze, waypoints[index]!, waypoints[index + 1]!);
+      expect(segment).not.toBeNull();
+    }
   });
 
   it("lets wind break the shield while fire and ice need an opening", () => {

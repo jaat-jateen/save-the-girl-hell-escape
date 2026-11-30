@@ -11,7 +11,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -36,11 +35,10 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    console.error(error);
   }, [error]);
+  const router = useRouter();
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -81,10 +79,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Save the Girl — A Jateen Hell Production" },
+      { title: "Save the Girl — Hell Escape" },
       { name: "description", content: "Break four hellish locks and bring her home." },
-      { name: "author", content: "A Jateen Hell Production" },
-      { property: "og:title", content: "Save the Girl — A Jateen Hell Production" },
+      { name: "author", content: "Hell Escape" },
+      { property: "og:title", content: "Save the Girl — Hell Escape" },
       { property: "og:description", content: "Four locks. Four trials. One chance to save her." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

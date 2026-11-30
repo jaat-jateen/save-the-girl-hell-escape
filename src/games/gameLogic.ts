@@ -1,4 +1,4 @@
-import { BOSS_CONFIG, LOCKS, MEMORY_ICONS, MEMORY_STAGES, RIDDLES, RIDDLE_COUNT } from "@/config";
+import { BOSS_CONFIG, LOCKS, MAZE_CONFIG, MEMORY_ICONS, MEMORY_STAGES, RIDDLES, RIDDLE_COUNT } from "@/config";
 
 export type LockIndex = 0 | 1 | 2 | 3;
 export type Riddle = (typeof RIDDLES)[number];
@@ -6,6 +6,17 @@ export type BossElement = "fire" | "ice" | "wind";
 export type BossPosture = "open" | "shield" | "teleport";
 export type BossStrikeReaction = "burn" | "freeze" | "push" | "blocked" | "escaped";
 export type BossStonePlanItem = { element: BossElement; lane: number };
+export type MazePoint = { row: number; col: number };
+export type MazeTileKind = "wall" | "path" | "start" | "exit" | "trap" | "checkpoint";
+export type MazeCell = { kind: MazeTileKind; checkpointNumber?: number };
+export type ParsedMaze = {
+  rows: number;
+  cols: number;
+  grid: MazeCell[][];
+  start: MazePoint;
+  exit: MazePoint;
+  checkpoints: Record<number, MazePoint>;
+};
 export type MemoryCard = {
   id: number;
   icon: string;
@@ -89,4 +100,79 @@ export function createBossStonePlan(
     }
     return { element, lane: currentLane };
   });
+}
+
+/** Parses an ASCII maze layout into cells, start/exit coordinates, and numbered checkpoints. */
+export function parseMazeLayout(layout: readonly string[] = MAZE_CONFIG.layout): ParsedMaze {
+  let start: MazePoint | null = null;
+  let exit: MazePoint | null = null;
+  const checkpoints: Record<number, MazePoint> = {};
+
+  const grid: MazeCell[][] = layout.map((line, row) =>
+    [...line].map((char, col) => {
+      if (char === "#") return { kind: "wall" };
+      if (char === "S") {
+        start = { row, col };
+        return { kind: "start" };
+      }
+      if (char === "E") {
+        exit = { row, col };
+        return { kind: "exit" };
+      }
+      if (char === "T") return { kind: "trap" };
+      const cp = Number(char);
+      if (Number.isInteger(cp) && cp >= 1) {
+        checkpoints[cp] = { row, col };
+        return { kind: "checkpoint", checkpointNumber: cp };
+      }
+      return { kind: "path" };
+    }),
+  );
+
+  if (!start || !exit) throw new RangeError("Maze layout must define both Start (S) and Exit (E).");
+  return {
+    rows: grid.length,
+    cols: grid[0]?.length ?? 0,
+    grid,
+    start,
+    exit,
+    checkpoints,
+  };
+}
+
+export function canStepMaze(maze: ParsedMaze, row: number, col: number): boolean {
+  const cell = maze.grid[row]?.[col];
+  return Boolean(cell && cell.kind !== "wall");
+}
+
+/** Computes shortest trap-free path between two points in the maze, or null if unreachable. */
+export function findSafeMazePath(maze: ParsedMaze, from: MazePoint, to: MazePoint): MazePoint[] | null {
+  const key = (point: MazePoint) => `${point.row},${point.col}`;
+  const queue: MazePoint[][] = [[from]];
+  const visited = new Set<string>([key(from)]);
+  const dirs = [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ] as const;
+
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    const current = path[path.length - 1]!;
+    if (current.row === to.row && current.col === to.col) return path;
+
+    for (const [dr, dc] of dirs) {
+      const nextRow = current.row + dr;
+      const nextCol = current.col + dc;
+      const cell = maze.grid[nextRow]?.[nextCol];
+      if (!cell || cell.kind === "wall" || cell.kind === "trap") continue;
+      const nextPoint = { row: nextRow, col: nextCol };
+      const nextKey = key(nextPoint);
+      if (visited.has(nextKey)) continue;
+      visited.add(nextKey);
+      queue.push([...path, nextPoint]);
+    }
+  }
+  return null;
 }
